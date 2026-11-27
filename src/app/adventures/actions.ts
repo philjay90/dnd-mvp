@@ -10,7 +10,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireUser } from "@/lib/auth";
 import { maybeResolve, SetupError, startAdventure } from "@/lib/game";
 import { getModule } from "@/engine/modules/drowned-bell";
-import type { CharacterChoices } from "@/engine/character";
+import { buildCharacter, type CharacterChoices } from "@/engine/character";
 
 export async function beginAdventure(partyId: string, moduleId: string) {
   const module = getModule(moduleId);
@@ -77,13 +77,19 @@ export async function requestAdventure(partyId: string, form: FormData) {
   const { data: comps } = await supabase.from("party_companions").select("companion_id").eq("party_id", partyId);
   const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
   const classes = new Set<string>();
+  const party: string[] = [];
+  const describe = (ch: CharacterChoices) => {
+    const s = buildCharacter(ch);
+    classes.add(s.classId);
+    party.push(`${s.name}, ${s.species.variant ? s.species.variant + " " : ""}${s.species.name} ${s.className}, former ${s.background}`);
+  };
   for (const m of members) {
     const ch = one(m.characters) as { choices: CharacterChoices } | null;
-    if (ch) classes.add(ch.choices.classId);
+    if (ch) describe(ch.choices);
   }
   for (const c of comps ?? []) {
     const comp = getCompanion(c.companion_id);
-    if (comp) classes.add(comp.choices.classId);
+    if (comp) describe(comp.choices);
   }
 
   const admin = supabaseAdmin();
@@ -111,7 +117,7 @@ export async function requestAdventure(partyId: string, form: FormData) {
     .single();
   if (error) throw new Error(error.message);
   const cls = [...classes];
-  after(() => runGeneration(draft.id, cls.length ? cls : ["fighter", "rogue", "cleric", "wizard"], premise));
+  after(() => runGeneration(draft.id, cls.length ? cls : ["fighter", "rogue", "cleric", "wizard"], premise, party));
   redirect(`/parties/${partyId}`);
 }
 
