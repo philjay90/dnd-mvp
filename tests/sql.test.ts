@@ -118,3 +118,30 @@ describe("AI companions", () => {
     expect(await as(users.e, `select * from party_companions where party_id = $1`, [pid])).toHaveLength(1);
   });
 });
+
+describe("votes", () => {
+  let advId = "";
+  beforeAll(async () => {
+    const [p] = await as<{ id: string }>(users.b, `select create_party('Vote Test') as id`);
+    const seats = JSON.stringify([{ id: `u:${users.b}` }, { id: "c:gorrim" }]);
+    const r = await db.query<{ id: string }>(
+      `insert into adventures (party_id, module_id, module, seats, state, deadline)
+       values ($1, 'drowned-bell', '{}', $2, '{}', now() + interval '48 hours') returning id`,
+      [p.id, seats],
+    );
+    advId = r.rows[0].id;
+  });
+  it("a seated player can vote and change their vote", async () => {
+    await as(users.b, `select cast_vote($1, 'ask')`, [advId]);
+    await as(users.b, `select cast_vote($1, 'go', true)`, [advId]);
+    const rows = await as<{ choice_id: string; use_override: boolean }>(users.b, `select choice_id, use_override from votes where adventure_id = $1`, [advId]);
+    expect(rows).toEqual([{ choice_id: "go", use_override: true }]);
+  });
+  it("someone not seated cannot vote", async () => {
+    await expect(as(users.c, `select cast_vote($1, 'go')`, [advId])).rejects.toThrow(/not playing/);
+  });
+  it("players cannot write adventures or turn results directly", async () => {
+    await expect(as(users.b, `update adventures set turn = 9 where id = $1 returning id`, [advId])).resolves.toHaveLength(0);
+    await expect(as(users.b, `insert into adventure_turns (adventure_id, turn, log) values ($1, 1, '{}')`, [advId])).rejects.toThrow();
+  });
+});

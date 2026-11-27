@@ -4,12 +4,21 @@ import { Choices, Screen } from "@/components/Screen";
 import { buildCharacter, type CharacterChoices } from "@/engine/character";
 import { requireUser } from "@/lib/auth";
 import { COMPANIONS, getCompanion, PERSONALITY_TEXT } from "@/engine/companions";
+import { beginAdventure } from "../../adventures/actions";
+import { MODULES } from "@/engine/modules/drowned-bell";
 import { addCompanion, chooseCharacter, dismissCompanion, leaveParty } from "../actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function PartyPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function PartyPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ e?: string }>;
+}) {
   const { id } = await params;
+  const { e } = await searchParams;
   const { supabase, user } = await requireUser();
   const { data: party } = await supabase.from("parties").select("id, name, invite_code").eq("id", id).maybeSingle();
   if (!party) notFound();
@@ -27,6 +36,15 @@ export default async function PartyPage({ params }: { params: Promise<{ id: stri
     .eq("party_id", id)
     .order("added_at");
   const companions = (compRows ?? []).map((r) => getCompanion(r.companion_id)).filter((c) => !!c);
+
+  const { data: adventures } = await supabase
+    .from("adventures")
+    .select("id, module_id, status, turn, state")
+    .eq("party_id", id)
+    .order("created_at", { ascending: false })
+    .limit(5);
+  const active = adventures?.find((a) => a.status === "active");
+  const allReady = (members ?? []).every((m) => m.character_id);
 
   const me = members?.find((m) => m.user_id === user.id);
   const seats = (members?.length ?? 0) + companions.length;
@@ -109,7 +127,32 @@ export default async function PartyPage({ params }: { params: Promise<{ id: stri
       )}
 
       <h2>The adventure</h2>
-      <p className="dim">Adventures arrive in the next update. For now, gather your party.</p>
+      {e && <p className="error" role="alert">{e === "characters" ? "Everyone needs to bring a character first." : e}</p>}
+      {active ? (
+        <Choices>
+          <li><Link href={`/adventures/${active.id}`}>Continue: {MODULES.find((m) => m.id === active.module_id)?.title ?? "Adventure"} (turn {active.turn})</Link></li>
+        </Choices>
+      ) : allReady ? (
+        <Choices>
+          {MODULES.map((m) => (
+            <li key={m.id}>
+              <form action={beginAdventure.bind(null, party.id, m.id)} style={{ display: "contents" }}>
+                <button type="submit">
+                  <span>Begin: {m.title}<span className="sub">{m.blurb}</span></span>
+                </button>
+              </form>
+            </li>
+          ))}
+        </Choices>
+      ) : (
+        <p className="dim">Once everyone at the table has brought a character, you can begin.</p>
+      )}
+      {adventures?.filter((a) => a.status === "finished").map((a) => (
+        <p className="dim" key={a.id}>
+          <Link className="link" href={`/adventures/${a.id}`}>Past: {MODULES.find((m) => m.id === a.module_id)?.title}</Link>{" "}
+          ({(a.state as { ending?: string }).ending ?? "ended"})
+        </p>
+      ))}
 
       <div className="row">
         <Link className="btn" href="/">Back to the tavern</Link>
