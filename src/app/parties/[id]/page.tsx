@@ -4,11 +4,13 @@ import { Choices, Screen } from "@/components/Screen";
 import { buildCharacter, type CharacterChoices } from "@/engine/character";
 import { requireUser } from "@/lib/auth";
 import { COMPANIONS, getCompanion, PERSONALITY_TEXT } from "@/engine/companions";
-import { beginAdventure } from "../../adventures/actions";
+import { beginAdventure, beginDraft, requestAdventure } from "../../adventures/actions";
 import { MODULES } from "@/engine/modules/drowned-bell";
 import { addCompanion, chooseCharacter, dismissCompanion, leaveParty } from "../actions";
 
 export const dynamic = "force-dynamic";
+// Writing an AI adventure runs in the background after the page responds.
+export const maxDuration = 300;
 
 export default async function PartyPage({
   params,
@@ -39,11 +41,21 @@ export default async function PartyPage({
 
   const { data: adventures } = await supabase
     .from("adventures")
-    .select("id, module_id, status, turn, state")
+    .select("id, module_id, status, turn, state, title:module->>title")
     .eq("party_id", id)
     .order("created_at", { ascending: false })
     .limit(5);
   const active = adventures?.find((a) => a.status === "active");
+  const { data: draft } = await supabase
+    .from("adventure_drafts")
+    .select("id, status, title, blurb, error, updated_at")
+    .eq("party_id", id)
+    .neq("status", "used")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const draftBusy =
+    !!draft && ["queued", "writing", "painting"].includes(draft.status) && Date.now() - new Date(draft.updated_at).getTime() < 10 * 60 * 1000;
   const allReady = (members ?? []).every((m) => m.character_id);
 
   const me = members?.find((m) => m.user_id === user.id);
@@ -130,9 +142,42 @@ export default async function PartyPage({
       {e && <p className="error" role="alert">{e === "characters" ? "Everyone needs to bring a character first." : e}</p>}
       {active ? (
         <Choices>
-          <li><Link href={`/adventures/${active.id}`}>Continue: {MODULES.find((m) => m.id === active.module_id)?.title ?? "Adventure"} (turn {active.turn})</Link></li>
+          <li><Link href={`/adventures/${active.id}`}>Continue: {active.title ?? "Adventure"} (turn {active.turn})</Link></li>
         </Choices>
       ) : allReady ? (
+        <>
+        {draftBusy && (
+          <>
+            <meta httpEquiv="refresh" content="15" />
+            <p className="ok">
+              {draft!.status === "painting"
+                ? `Painting the scenes for "${draft!.title}"...`
+                : "The storyteller is writing your adventure. This takes a few minutes; this page refreshes itself."}
+            </p>
+          </>
+        )}
+        {draft?.status === "ready" && (
+          <Choices>
+            <li>
+              <form action={beginDraft.bind(null, party.id, draft.id)} style={{ display: "contents" }}>
+                <button type="submit">
+                  <span>Begin: {draft.title}<span className="sub">{draft.blurb} (new, written by AI)</span></span>
+                </button>
+              </form>
+            </li>
+          </Choices>
+        )}
+        {(draft?.status === "failed" || (draft && !draftBusy && ["queued", "writing", "painting"].includes(draft.status))) && (
+          <p className="error">The last attempt to write an adventure failed{draft.error ? `: ${draft.error}` : "."} You can try again.</p>
+        )}
+        {!draftBusy && (
+          <form action={requestAdventure.bind(null, party.id)}>
+            <label htmlFor="premise">Want a brand-new adventure? Give the AI an idea, or leave it blank to be surprised.</label>
+            <textarea id="premise" name="premise" maxLength={400} rows={3} placeholder="e.g. a heist in a floating wizard market" />
+            <button className="btn" type="submit">Write us a new adventure</button>
+          </form>
+        )}
+        <h2>Or play a ready-made one</h2>
         <Choices>
           {MODULES.map((m) => (
             <li key={m.id}>
@@ -144,12 +189,13 @@ export default async function PartyPage({
             </li>
           ))}
         </Choices>
+        </>
       ) : (
         <p className="dim">Once everyone at the table has brought a character, you can begin.</p>
       )}
       {adventures?.filter((a) => a.status === "finished").map((a) => (
         <p className="dim" key={a.id}>
-          <Link className="link" href={`/adventures/${a.id}`}>Past: {MODULES.find((m) => m.id === a.module_id)?.title}</Link>{" "}
+          <Link className="link" href={`/adventures/${a.id}`}>Past: {a.title ?? "Adventure"}</Link>{" "}
           ({(a.state as { ending?: string }).ending ?? "ended"})
         </p>
       ))}

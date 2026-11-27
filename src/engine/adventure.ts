@@ -56,6 +56,8 @@ export interface Scene {
   id: string;
   title: string;
   art: string;
+  /** What the image generator should draw (AI adventures). */
+  imagePrompt?: string;
   /** Lighting note for the image generator (e.g. "torchlit, underground, no sky"). */
   lighting?: string;
   text: string;

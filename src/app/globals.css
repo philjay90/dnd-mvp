@@ -126,7 +126,7 @@ body {
 
 /* --- Forms ---------------------------------------------------------------- */
 label { display: block; margin: 10px 0 4px; color: var(--dim); }
-input[type="text"], input[type="email"], input[type="password"] {
+input[type="text"], input[type="email"], input[type="password"], textarea {
   width: 100%;
   font: inherit;
   color: var(--text);
