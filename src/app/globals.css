@@ -167,3 +167,28 @@ input:focus { border-color: var(--accent); outline: none; }
 .code { font-size: 1.8em; letter-spacing: 6px; color: var(--accent); }
 .check { display: flex; gap: 10px; align-items: flex-start; color: var(--dim); }
 .check input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--accent); flex: none; }
+
+/* --- Loading ---------------------------------------------------------------- */
+.blink { animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .blink { animation: none; } }
+.loading { min-height: 50dvh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.loading .blink { font-size: 2em; color: var(--accent); letter-spacing: 6px; }
+button:disabled { cursor: progress; }
+
+/* --- Class colours ------------------------------------------------------------ */
+:root { --fighter: #ff7a5c; --rogue: #8ee68e; --cleric: #ffd25e; --wizard: #7fb2ff; --ai: #b9a7ff; }
+.cls-fighter { color: var(--fighter); }
+.cls-rogue { color: var(--rogue); }
+.cls-cleric { color: var(--cleric); }
+.cls-wizard { color: var(--wizard); }
+.badge { display: inline-block; font-size: 0.8em; padding: 0 6px; border: 1px solid currentColor; border-radius: 3px; margin-right: 6px; }
+.choices li button.only-fighter { border-color: var(--fighter); }
+.choices li button.only-rogue { border-color: var(--rogue); }
+.choices li button.only-cleric { border-color: var(--cleric); }
+.choices li button.only-wizard { border-color: var(--wizard); }
+.choices .meta { display: block; font-size: 0.85em; margin-top: 2px; }
+.choices .voters { display: block; font-size: 0.85em; margin-top: 2px; color: var(--accent); }
+.panel-box { border: 2px solid var(--line); border-radius: 4px; padding: 8px 10px; margin: 10px 0; }
+.result-ok { color: var(--ok); }
+.result-bad { color: var(--danger); }

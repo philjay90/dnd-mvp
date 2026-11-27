@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Choices, Screen } from "@/components/Screen";
+import { SubmitButton } from "@/components/SubmitButton";
 import { buildCharacter, type CharacterChoices } from "@/engine/character";
 import { requireUser } from "@/lib/auth";
 import { COMPANIONS, getCompanion, PERSONALITY_TEXT } from "@/engine/companions";
@@ -91,7 +92,7 @@ export default async function PartyPage({
             <b>{s.name}</b> <span className="dim">(AI companion)</span>: {s.species.name} {s.className} (HP {s.maxHp}, AC {s.ac}).{" "}
             <span className="dim">{PERSONALITY_TEXT[c.personality]}</span>{" "}
             <form action={dismissCompanion.bind(null, party.id, c.id)} style={{ display: "inline" }}>
-              <button className="linkbtn" type="submit">Dismiss</button>
+              <SubmitButton className="linkbtn" pendingText="...">Dismiss</SubmitButton>
             </form>
           </div>
         );
@@ -107,12 +108,12 @@ export default async function PartyPage({
               return (
                 <li key={c.id}>
                   <form action={addCompanion.bind(null, party.id, c.id)} style={{ display: "contents" }}>
-                    <button type="submit">
+                    <SubmitButton pendingText="Working...">
                       <span>
                         {s.name}, {s.species.name} {s.className}
                         <span className="sub">{c.bio}</span>
                       </span>
-                    </button>
+                    </SubmitButton>
                   </form>
                 </li>
               );
@@ -160,9 +161,9 @@ export default async function PartyPage({
           <Choices>
             <li>
               <form action={beginDraft.bind(null, party.id, draft.id)} style={{ display: "contents" }}>
-                <button type="submit">
+                <SubmitButton pendingText="Working...">
                   <span>Begin: {draft.title}<span className="sub">{draft.blurb} (new, written by AI)</span></span>
-                </button>
+                </SubmitButton>
               </form>
             </li>
           </Choices>
@@ -174,7 +175,7 @@ export default async function PartyPage({
           <form action={requestAdventure.bind(null, party.id)}>
             <label htmlFor="premise">Want a brand-new adventure? Give the AI an idea, or leave it blank to be surprised.</label>
             <textarea id="premise" name="premise" maxLength={400} rows={3} placeholder="e.g. a heist in a floating wizard market" />
-            <button className="btn" type="submit">Write us a new adventure</button>
+            <SubmitButton className="btn" pendingText="Sending to the storyteller...">Write us a new adventure</SubmitButton>
           </form>
         )}
         <h2>Or play a ready-made one</h2>
@@ -182,9 +183,9 @@ export default async function PartyPage({
           {MODULES.map((m) => (
             <li key={m.id}>
               <form action={beginAdventure.bind(null, party.id, m.id)} style={{ display: "contents" }}>
-                <button type="submit">
+                <SubmitButton pendingText="Working...">
                   <span>Begin: {m.title}<span className="sub">{m.blurb}</span></span>
-                </button>
+                </SubmitButton>
               </form>
             </li>
           ))}
@@ -205,7 +206,7 @@ export default async function PartyPage({
         <details>
           <summary className="link">Leave party</summary>
           <form action={leaveParty.bind(null, party.id)}>
-            <button className="linkbtn" type="submit">Yes, leave {party.name}</button>
+            <SubmitButton className="linkbtn" pendingText="...">Yes, leave {party.name}</SubmitButton>
           </form>
         </details>
       </div>

@@ -1,6 +1,7 @@
 "use server";
 
 import { after } from "next/server";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCompanion } from "@/engine/companions";
 import { validateModule, type AdventureModule } from "@/engine/adventure";
@@ -129,4 +130,12 @@ export async function beginDraft(partyId: string, draftId: string) {
   await beginWith(partyId, module, async () => {
     await supabaseAdmin()!.from("adventure_drafts").update({ status: "used" }).eq("id", draftId);
   });
+}
+
+/** Remember (per device) that this player has read a turn's result. */
+export async function markSeen(adventureId: string, turn: number) {
+  await requireUser();
+  const jar = await cookies();
+  jar.set(`seen-${adventureId}`, String(turn), { path: "/", maxAge: 60 * 60 * 24 * 90, sameSite: "lax", httpOnly: true });
+  redirect(`/adventures/${adventureId}`);
 }
