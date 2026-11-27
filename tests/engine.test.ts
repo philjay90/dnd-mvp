@@ -99,3 +99,14 @@ describe("character builder", () => {
     expect(() => buildCharacter({ ...PREMADES[0], classId: "bard" })).toThrow(InvalidCharacter);
   });
 });
+
+import { COMPANIONS } from "../src/engine/companions";
+describe("companions", () => {
+  it("are all valid characters with unique ids", () => {
+    for (const c of COMPANIONS) expect(() => buildCharacter(c.choices)).not.toThrow();
+    expect(new Set(COMPANIONS.map((c) => c.id)).size).toBe(COMPANIONS.length);
+  });
+  it("cover all four classes", () => {
+    expect(new Set(COMPANIONS.map((c) => c.choices.classId))).toEqual(new Set(["fighter", "rogue", "cleric", "wizard"]));
+  });
+});

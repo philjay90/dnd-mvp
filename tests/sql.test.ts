@@ -91,3 +91,30 @@ describe("database rules", () => {
     await expect(as(users.b, `insert into characters (owner_id, name, choices) values ($1, 'Fake', '{}')`, [users.a])).rejects.toThrow();
   });
 });
+
+describe("AI companions", () => {
+  let pid = "";
+  let code = "";
+  it("fills empty seats up to 4", async () => {
+    const [r] = await as<{ id: string }>(users.e, `select create_party('Solo Run') as id`);
+    pid = r.id;
+    for (const c of ["gorrim", "sefa", "nimble"]) await as(users.e, `select add_companion($1, $2)`, [pid, c]);
+    await expect(as(users.e, `select add_companion($1, 'ashka')`, [pid])).rejects.toThrow(/full/);
+    expect(await as(users.e, `select * from party_companions where party_id = $1`, [pid])).toHaveLength(3);
+  });
+  it("won't let outsiders add companions or see them", async () => {
+    await expect(as(users.a, `select add_companion($1, 'rook')`, [pid])).rejects.toThrow(/not in that party/);
+    expect(await as(users.a, `select * from party_companions where party_id = $1`, [pid])).toHaveLength(0);
+  });
+  it("a companion steps aside when a friend joins a full table", async () => {
+    const [p] = await as<{ invite_code: string }>(users.e, `select invite_code from parties where id = $1`, [pid]);
+    code = p.invite_code;
+    await as(users.a, `select join_party($1)`, [code]);
+    expect(await as(users.e, `select * from party_companions where party_id = $1`, [pid])).toHaveLength(2);
+    expect(await as(users.e, `select * from party_members where party_id = $1`, [pid])).toHaveLength(2);
+  });
+  it("members can dismiss companions", async () => {
+    await as(users.a, `delete from party_companions where party_id = $1 and companion_id = 'gorrim'`, [pid]);
+    expect(await as(users.e, `select * from party_companions where party_id = $1`, [pid])).toHaveLength(1);
+  });
+});

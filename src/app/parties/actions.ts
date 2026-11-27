@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
+import { getCompanion } from "@/engine/companions";
 
 export interface PartyFormState {
   error?: string;
@@ -35,4 +36,17 @@ export async function leaveParty(partyId: string) {
   const { supabase, user } = await requireUser();
   await supabase.from("party_members").delete().eq("party_id", partyId).eq("user_id", user.id);
   redirect("/");
+}
+
+export async function addCompanion(partyId: string, companionId: string) {
+  const { supabase } = await requireUser();
+  if (!getCompanion(companionId)) redirect(`/parties/${partyId}`);
+  await supabase.rpc("add_companion", { p: partyId, cid: companionId });
+  redirect(`/parties/${partyId}`);
+}
+
+export async function dismissCompanion(partyId: string, companionId: string) {
+  const { supabase } = await requireUser();
+  await supabase.from("party_companions").delete().eq("party_id", partyId).eq("companion_id", companionId);
+  redirect(`/parties/${partyId}`);
 }
