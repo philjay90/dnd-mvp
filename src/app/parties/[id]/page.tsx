@@ -5,10 +5,10 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buildCharacter, type CharacterChoices } from "@/engine/character";
 import { requireUser } from "@/lib/auth";
 import { COMPANIONS, getCompanion, PERSONALITY_TEXT } from "@/engine/companions";
-import { beginAdventure, beginDraft, requestAdventure } from "../../adventures/actions";
+import { beginChosen, requestAdventure } from "../../adventures/actions";
 import { MODULES } from "@/engine/modules/drowned-bell";
-import { CompanionPicker } from "./CompanionPicker";
-import { addCompanions, chooseCharacter, dismissCompanion, leaveParty } from "../actions";
+import { Pick } from "@/components/Pick";
+import { addCompanions, chooseCharacterFrom, dismissCompanion, leaveParty } from "../actions";
 
 export const dynamic = "force-dynamic";
 // Writing an AI adventure runs in the background after the page responds.
@@ -103,12 +103,18 @@ export default async function PartyPage({
         <>
           <h2>Fill a seat with an AI companion</h2>
           <p className="dim">{4 - seats} empty seat{4 - seats === 1 ? "" : "s"}. Companions play by their personality and step aside if a friend joins.</p>
-          <CompanionPicker
-            freeSeats={4 - seats}
+          <Pick
+            multiple
+            max={4 - seats}
+            name="companion"
             action={addCompanions.bind(null, party.id)}
+            confirm="Add {n} companion{s}"
+            empty="Tick companions to add"
+            pendingText="Adding..."
+            note="That fills every empty seat. Untick one to swap."
             options={available.map((c) => {
               const s = buildCharacter(c.choices);
-              return { id: c.id, title: `${s.name}, ${s.species.name} ${s.className}`, bio: c.bio };
+              return { id: c.id, title: `${s.name}, ${s.species.name} ${s.className}`, sub: c.bio };
             })}
           />
         </>
@@ -116,17 +122,17 @@ export default async function PartyPage({
 
       <h2>Bring a character</h2>
       {myChars && myChars.length > 0 ? (
-        <Choices>
-          {myChars.map((c) => (
-            <li key={c.id}>
-              <form action={chooseCharacter.bind(null, party.id, c.id)} style={{ display: "contents" }}>
-                <button type="submit" aria-pressed={me?.character_id === c.id}>
-                  {c.name}{me?.character_id === c.id ? " (chosen)" : ""}
-                </button>
-              </form>
-            </li>
-          ))}
-        </Choices>
+        <Pick
+          name="character"
+          action={chooseCharacterFrom.bind(null, party.id)}
+          initial={me?.character_id ? [me.character_id] : []}
+          confirm="Bring this character"
+          empty="Tick a character"
+          options={myChars.map((c) => ({
+            id: c.id,
+            title: `${c.name}${me?.character_id === c.id ? " (at the table now)" : ""}`,
+          }))}
+        />
       ) : (
         <p><Link className="link" href="/characters/new">Create a character first</Link></p>
       )}
@@ -149,17 +155,6 @@ export default async function PartyPage({
             </p>
           </>
         )}
-        {draft?.status === "ready" && (
-          <Choices>
-            <li>
-              <form action={beginDraft.bind(null, party.id, draft.id)} style={{ display: "contents" }}>
-                <SubmitButton pendingText="Working...">
-                  <span>Begin: {draft.title}<span className="sub">{draft.blurb} (new, written by AI)</span></span>
-                </SubmitButton>
-              </form>
-            </li>
-          </Choices>
-        )}
         {(draft?.status === "failed" || (draft && !draftBusy && ["queued", "writing", "painting"].includes(draft.status))) && (
           <p className="error">The last attempt to write an adventure failed{draft.error ? `: ${draft.error}` : "."} You can try again.</p>
         )}
@@ -170,18 +165,20 @@ export default async function PartyPage({
             <SubmitButton className="btn" pendingText="Sending to the storyteller...">Write us a new adventure</SubmitButton>
           </form>
         )}
-        <h2>Or play a ready-made one</h2>
-        <Choices>
-          {MODULES.map((m) => (
-            <li key={m.id}>
-              <form action={beginAdventure.bind(null, party.id, m.id)} style={{ display: "contents" }}>
-                <SubmitButton pendingText="Working...">
-                  <span>Begin: {m.title}<span className="sub">{m.blurb}</span></span>
-                </SubmitButton>
-              </form>
-            </li>
-          ))}
-        </Choices>
+        <h2>{draft?.status === "ready" ? "Choose your adventure" : "Or play a ready-made one"}</h2>
+        <Pick
+          name="adventure"
+          action={beginChosen.bind(null, party.id)}
+          initial={draft?.status === "ready" ? [`draft:${draft.id}`] : []}
+          confirm="Begin the adventure"
+          empty="Tick an adventure"
+          options={[
+            ...(draft?.status === "ready"
+              ? [{ id: `draft:${draft.id}`, title: draft.title, sub: `${draft.blurb} (new, written by AI)` }]
+              : []),
+            ...MODULES.map((m) => ({ id: `module:${m.id}`, title: m.title, sub: m.blurb })),
+          ]}
+        />
         </>
       ) : (
         <p className="dim">Once everyone at the table has brought a character, you can begin.</p>

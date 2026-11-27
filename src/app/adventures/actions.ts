@@ -18,6 +18,14 @@ export async function beginAdventure(partyId: string, moduleId: string) {
   await beginWith(partyId, module);
 }
 
+/** The party page's adventure picker: "draft:<id>" or "module:<id>". */
+export async function beginChosen(partyId: string, form: FormData) {
+  const [kind, id] = String(form.get("adventure") ?? "").split(":");
+  if (kind === "draft" && id) return beginDraft(partyId, id);
+  if (kind === "module" && id) return beginAdventure(partyId, id);
+  redirect(`/parties/${partyId}`);
+}
+
 async function beginWith(partyId: string, module: AdventureModule, onStarted?: () => Promise<void>) {
   const { supabase } = await requireUser();
   // Read the party as the signed-in player: this proves they are a member.

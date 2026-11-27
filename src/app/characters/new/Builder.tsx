@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Choices } from "@/components/Screen";
+import { Pick } from "@/components/Pick";
 import { SheetView } from "@/components/SheetView";
 import { buildCharacter, PREMADES, type CharacterChoices } from "@/engine/character";
 import { SPECIES } from "@/engine/srd/species";
@@ -32,19 +32,22 @@ export function Builder() {
     return (
       <>
         <p>Build your own hero, or grab a ready-made one and go.</p>
-        <Choices>
-          <li><button type="button" onClick={() => pick({}, "species")}>Build my own<span className="sub" /></button></li>
-        </Choices>
-        <h2>Quick picks</h2>
-        <Choices>
-          {PREMADES.map(({ tagline, ...p }) => (
-            <li key={p.name}>
-              <button type="button" onClick={() => pick(p, "name")}>
-                <span>{p.name}<span className="sub">{tagline}</span></span>
-              </button>
-            </li>
-          ))}
-        </Choices>
+        <Pick
+          options={[
+            { id: "own", title: "Build my own", sub: "Choose species, class and background step by step." },
+            ...PREMADES.map((p) => ({ id: p.name, title: `Quick pick: ${p.name}`, sub: p.tagline })),
+          ]}
+          confirm="Next"
+          onConfirm={([id]) => {
+            if (id === "own") return pick({}, "species");
+            const pre = PREMADES.find((p) => p.name === id);
+            if (pre) {
+              const { tagline: _t, ...choices } = pre;
+              void _t;
+              pick(choices, "name");
+            }
+          }}
+        />
       </>
     );
   }
@@ -53,15 +56,15 @@ export function Builder() {
     return (
       <>
         <p>Step 1 of 4. What are you?</p>
-        <Choices>
-          {SPECIES.map((s) => (
-            <li key={s.id}>
-              <button type="button" onClick={() => pick({ speciesId: s.id, variantId: undefined }, s.variants ? "variant" : "class")}>
-                <span>{s.name}<span className="sub">{s.blurb}</span></span>
-              </button>
-            </li>
-          ))}
-        </Choices>
+        <Pick
+          options={SPECIES.map((s) => ({ id: s.id, title: s.name, sub: s.blurb }))}
+          initial={c.speciesId ? [c.speciesId] : []}
+          confirm="Next"
+          onConfirm={([id]) => {
+            const sp = SPECIES.find((x) => x.id === id);
+            pick(id === c.speciesId ? { speciesId: id } : { speciesId: id, variantId: undefined }, sp?.variants ? "variant" : "class");
+          }}
+        />
         {back("start")}
       </>
     );
@@ -71,15 +74,12 @@ export function Builder() {
     return (
       <>
         <p>Step 1 of 4. Choose your {species.variantLabel?.toLowerCase()}.</p>
-        <Choices>
-          {species.variants.map((v) => (
-            <li key={v.id}>
-              <button type="button" onClick={() => pick({ variantId: v.id }, "class")}>
-                <span>{v.name}<span className="sub">{v.note}</span></span>
-              </button>
-            </li>
-          ))}
-        </Choices>
+        <Pick
+          options={species.variants.map((v) => ({ id: v.id, title: v.name, sub: v.note }))}
+          initial={c.variantId ? [c.variantId] : []}
+          confirm="Next"
+          onConfirm={([id]) => pick({ variantId: id }, "class")}
+        />
         {back("species")}
       </>
     );
@@ -89,15 +89,12 @@ export function Builder() {
     return (
       <>
         <p>Step 2 of 4. How do you fight?</p>
-        <Choices>
-          {CLASSES.map((k) => (
-            <li key={k.id}>
-              <button type="button" onClick={() => pick({ classId: k.id }, "background")}>
-                <span>{k.name}<span className="sub">{k.blurb}</span></span>
-              </button>
-            </li>
-          ))}
-        </Choices>
+        <Pick
+          options={CLASSES.map((k) => ({ id: k.id, title: k.name, sub: k.blurb, className: `only-${k.id}` }))}
+          initial={c.classId ? [c.classId] : []}
+          confirm="Next"
+          onConfirm={([id]) => pick({ classId: id } as Partial<CharacterChoices>, "background")}
+        />
         {back(species?.variants ? "variant" : "species")}
       </>
     );
@@ -107,15 +104,12 @@ export function Builder() {
     return (
       <>
         <p>Step 3 of 4. What did you do before adventuring?</p>
-        <Choices>
-          {BACKGROUNDS.map((b) => (
-            <li key={b.id}>
-              <button type="button" onClick={() => pick({ backgroundId: b.id }, "name")}>
-                <span>{b.name}<span className="sub">{b.blurb}</span></span>
-              </button>
-            </li>
-          ))}
-        </Choices>
+        <Pick
+          options={BACKGROUNDS.map((b) => ({ id: b.id, title: b.name, sub: b.blurb }))}
+          initial={c.backgroundId ? [c.backgroundId] : []}
+          confirm="Next"
+          onConfirm={([id]) => pick({ backgroundId: id } as Partial<CharacterChoices>, "name")}
+        />
         {back("class")}
       </>
     );

@@ -1,0 +1,153 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { useFormStatus } from "react-dom";
+
+/**
+ * The game's one way to choose things: tick a box (or several), then press the
+ * confirm button below the list. Nothing happens on the tick itself, so a stray
+ * tap while scrolling is harmless.
+ *
+ * - `multiple` lets several be ticked (up to `max`); otherwise ticking one
+ *   moves the tick.
+ * - Pass `action` to submit a form (ticked ids are sent under `name`), or
+ *   `onConfirm` to handle it in the browser.
+ * - Labels are plain strings so server pages can render this directly.
+ * - `children` go between the list and the confirm button (extra options).
+ */
+export interface PickOption {
+  id: string;
+  title: ReactNode;
+  sub?: ReactNode;
+  /** Extra lines under the title (hints, voters...). */
+  extra?: ReactNode;
+  className?: string;
+}
+
+export function Pick({
+  options,
+  name = "pick",
+  multiple = false,
+  max,
+  initial = [],
+  confirm,
+  empty = "Tick one first",
+  pendingText = "Working...",
+  action,
+  onConfirm,
+  note,
+  children,
+}: {
+  options: PickOption[];
+  name?: string;
+  multiple?: boolean;
+  max?: number;
+  initial?: string[];
+  /** Button text once something is ticked. "{n}" is replaced by the count and "{s}" by a plural "s". */
+  confirm: string;
+  /** Button text while nothing is ticked. */
+  empty?: string;
+  pendingText?: string;
+  action?: (form: FormData) => void | Promise<void>;
+  onConfirm?: (picked: string[]) => void;
+  /** Shown when the multiple-choice limit is reached. */
+  note?: string;
+  children?: ReactNode;
+}) {
+  const [picked, setPicked] = useState<string[]>(initial.filter((id) => options.some((o) => o.id === id)));
+  const limit = multiple ? (max ?? options.length) : 1;
+  const full = multiple && picked.length >= limit;
+
+  function toggle(id: string) {
+    setPicked((p) => {
+      if (p.includes(id)) return p.filter((x) => x !== id);
+      if (!multiple) return [id];
+      return p.length >= limit ? p : [...p, id];
+    });
+  }
+
+  const body = (
+    <>
+      <List options={options} name={name} multiple={multiple} picked={picked} full={full} toggle={toggle} />
+      {full && note && <p className="dim">{note}</p>}
+      {children}
+      <Confirm
+        label={picked.length ? confirm.replace("{n}", String(picked.length)).replace("{s}", picked.length === 1 ? "" : "s") : empty}
+        pendingText={pendingText}
+        disabled={picked.length === 0}
+        submit={!!action}
+        onClick={onConfirm ? () => onConfirm(picked) : undefined}
+      />
+    </>
+  );
+  return action ? <form action={action}>{body}</form> : <div>{body}</div>;
+}
+
+function List({
+  options,
+  name,
+  multiple,
+  picked,
+  full,
+  toggle,
+}: {
+  options: PickOption[];
+  name: string;
+  multiple: boolean;
+  picked: string[];
+  full: boolean;
+  toggle: (id: string) => void;
+}) {
+  const { pending } = useFormStatus();
+  return (
+    <ul className="checklist">
+      {options.map((o) => {
+        const on = picked.includes(o.id);
+        const blocked = !on && full;
+        return (
+          <li key={o.id}>
+            <label className={`check-row${on ? " on" : ""}${blocked ? " blocked" : ""} ${o.className ?? ""}`}>
+              <input
+                type="checkbox"
+                name={name}
+                value={o.id}
+                checked={on}
+                disabled={blocked || pending}
+                onChange={() => toggle(o.id)}
+              />
+              <span className="box" aria-hidden="true">{on ? "[X]" : "[ ]"}</span>
+              <span>
+                {o.title}
+                {o.sub && <span className="sub">{o.sub}</span>}
+                {o.extra}
+              </span>
+            </label>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Confirm({
+  label,
+  pendingText,
+  disabled,
+  submit,
+  onClick,
+}: {
+  label: string;
+  pendingText: string;
+  disabled: boolean;
+  submit: boolean;
+  onClick?: () => void;
+}) {
+  const { pending } = useFormStatus();
+  return (
+    <div className="sticky-confirm">
+      <button type={submit ? "submit" : "button"} disabled={disabled || pending} onClick={onClick} aria-busy={pending}>
+        {pending ? <span className="blink">{pendingText}</span> : label}
+      </button>
+    </div>
+  );
+}

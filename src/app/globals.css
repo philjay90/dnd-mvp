@@ -193,7 +193,7 @@ button:disabled { cursor: progress; }
 .result-ok { color: var(--ok); }
 .result-bad { color: var(--danger); }
 
-/* --- Checkbox list (companion picker): tick, then confirm ---------------- */
+/* --- Pick lists: tick a box, then confirm below (used for every choice) --- */
 .checklist { list-style: none; padding: 0; margin: 12px 0; }
 .checklist > li { margin: 0 0 6px; }
 .check-row {
@@ -213,3 +213,11 @@ button:disabled { cursor: progress; }
   width: 100%; min-height: 48px; font: inherit; cursor: pointer;
   color: var(--bg, #000); background: var(--accent); border: 2px solid var(--accent); border-radius: 4px;
 }
+.sticky-confirm button:disabled { cursor: default; color: var(--dim); background: var(--bg); border-color: var(--line); }
+.check-row.only-fighter { border-color: var(--fighter); }
+.check-row.only-rogue { border-color: var(--rogue); }
+.check-row.only-cleric { border-color: var(--cleric); }
+.check-row.only-wizard { border-color: var(--wizard); }
+.check-row .meta { display: block; font-size: 0.85em; margin-top: 2px; }
+.check-row .voters { display: block; font-size: 0.85em; margin-top: 2px; color: var(--accent); }
+.checklist + .check, .checklist ~ .check { margin: 8px 0; }
