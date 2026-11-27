@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildCharacter, PREMADES } from "../src/engine/character";
 import { COMPANIONS } from "../src/engine/companions";
-import { choicesFor, getScene, newState, resolveTurn, validateModule, type Seat, type AdventureModule } from "../src/engine/adventure";
+import { choicesFor, getScene, newState, optionsFor, resolveTurn, validateModule, type Seat, type AdventureModule } from "../src/engine/adventure";
 import { DROWNED_BELL } from "../src/engine/modules/drowned-bell";
 
 const seats: Seat[] = [
@@ -70,7 +70,7 @@ describe("turn engine", () => {
       let turns = 0;
       while (!state.finished) {
         const scene = getScene(DROWNED_BELL, state.sceneId);
-        const options = choicesFor(scene, state, seats[0]);
+        const options = optionsFor(scene, state, seats[0]);
         const pick = options[(game + turns) % options.length];
         state = resolveTurn({ module: DROWNED_BELL, state, seats, votes: [{ seatId: "u:phil", choiceId: pick.id }], seed: `g${game}t${turns}` }).state;
         turns++;

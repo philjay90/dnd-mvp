@@ -21,7 +21,11 @@ export function SheetView({ sheet, scars = 0 }: { sheet: CharacterSheet; scars?:
           </div>
         ))}
       </div>
-      {scars > 0 && <p className="error">Scars: {scars} (from being knocked out)</p>}
+      {scars > 0 && (
+        <p className="error">
+          Scars: {scars} from being knocked out. Each costs 1 max HP in adventures (−{Math.min(5, scars)} now).
+        </p>
+      )}
 
       <h2>Attacks</h2>
       {sheet.attacks.map((a) => (

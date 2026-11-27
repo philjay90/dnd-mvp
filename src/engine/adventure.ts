@@ -11,6 +11,21 @@ import { makeRng, rollD20, roll, seedFrom, type Rng } from "./dice";
 import type { CharacterSheet } from "./character";
 import { SKILLS, type Ability, type SkillId } from "./srd/core";
 import type { Personality } from "./companions";
+import {
+  ABSENT_PLAN,
+  applyRest,
+  companionPlan,
+  initFight,
+  initResources,
+  plansFor,
+  runFightTurn,
+  type FightSpec,
+  type FightState,
+  type Resources,
+} from "./combat";
+import { getMonster, XP_BUDGET_PER_PC } from "./srd/monsters";
+
+export type { FightSpec } from "./combat";
 
 // ---------------------------------------------------------------- format ---
 
@@ -22,6 +37,8 @@ export interface Effects {
   heal?: number;
   gold?: number;
   setFlag?: string;
+  /** A rest: short (some HP and abilities back) or long (everything back). */
+  rest?: "short" | "long";
 }
 
 export interface Outcome {
@@ -62,6 +79,8 @@ export interface Scene {
   lighting?: string;
   text: string;
   choices: Choice[];
+  /** A fight scene has no choices: each player picks a plan instead. */
+  fight?: FightSpec;
   /** An ending scene has no choices. */
   ending?: "victory" | "defeat" | "neutral";
 }
@@ -75,8 +94,11 @@ export interface AdventureModule {
   scenes: Scene[];
 }
 
-/** Returns a list of problems; empty means the module is playable. */
-export function validateModule(m: AdventureModule): string[] {
+/**
+ * Returns a list of problems; empty means the module is playable. Pass the
+ * party size to also check that no fight is too big for the party.
+ */
+export function validateModule(m: AdventureModule, partySize?: number): string[] {
   const errs: string[] = [];
   const ids = new Set<string>();
   for (const s of m.scenes) {
@@ -87,6 +109,27 @@ export function validateModule(m: AdventureModule): string[] {
   if (!m.scenes.some((s) => s.ending)) errs.push("No ending scene");
   for (const s of m.scenes) {
     if (s.ending && s.choices.length) errs.push(`Ending scene ${s.id} has choices`);
+    if (s.fight) {
+      if (s.ending) errs.push(`Fight scene ${s.id} cannot be an ending`);
+      if (s.choices.length) errs.push(`Fight scene ${s.id} must have no choices (players pick plans)`);
+      let total = 0;
+      let xp = 0;
+      for (const g of s.fight.enemies) {
+        const mon = getMonster(g.monster);
+        if (!mon) errs.push(`Unknown monster ${g.monster} in ${s.id}`);
+        if (!Number.isInteger(g.count) || g.count < 1 || g.count > 6) errs.push(`Bad enemy count in ${s.id}`);
+        total += g.count;
+        xp += (mon?.xp ?? 0) * g.count;
+      }
+      if (total < 1 || total > 8) errs.push(`Fight ${s.id} needs 1 to 8 enemies`);
+      if (partySize && xp > XP_BUDGET_PER_PC * partySize) {
+        errs.push(`Fight ${s.id} is too hard: ${xp} XP of enemies for ${partySize} characters (max ${XP_BUDGET_PER_PC * partySize})`);
+      }
+      for (const [k, o] of Object.entries({ win: s.fight.win, lose: s.fight.lose, flee: s.fight.flee })) {
+        if (o && !ids.has(o.goto)) errs.push(`Fight ${s.id} ${k} goes to missing scene ${o.goto}`);
+      }
+      continue;
+    }
     if (!s.ending && s.choices.length < 2) errs.push(`Scene ${s.id} needs at least 2 choices`);
     if (!s.ending && !s.choices.some((c) => !c.classOnly && !c.requiresFlag)) {
       errs.push(`Scene ${s.id} has no choice everyone can pick`);
@@ -136,6 +179,12 @@ export interface AdventureState {
   overridesUsed: string[];
   finished: boolean;
   ending?: Scene["ending"];
+  /** The fight in progress, if any. */
+  fight?: FightState;
+  /** Spell slots and other limited abilities, per seat. */
+  res?: Record<string, Resources>;
+  /** Seats knocked out at some point this adventure (each gets a scar). */
+  knockouts?: string[];
 }
 
 export interface Vote {
@@ -150,13 +199,16 @@ export interface TurnLog {
   choiceId: string;
   choiceLabel: string;
   votes: { seatId: string; name: string; choiceId: string; auto: boolean }[];
-  decidedBy: "majority" | "tie-break" | "override";
+  decidedBy: "majority" | "tie-break" | "override" | "plans";
   check?: { kind: string; dc: number; rolls: { name: string; roll: number; bonus: number; total: number }[]; success: boolean };
   text: string;
   hpChanges: { name: string; delta: number; knockedOut: boolean }[];
+  /** Fight turns: the blow-by-blow, and how it stands. */
+  fight?: { lines: string[]; result: "ongoing" | "won" | "lost" | "fled"; enemies: { name: string; hp: number; maxHp: number }[] };
 }
 
 export function newState(m: AdventureModule, seats: Seat[]): AdventureState {
+  const start = getScene(m, m.start);
   return {
     sceneId: m.start,
     turn: 1,
@@ -165,7 +217,20 @@ export function newState(m: AdventureModule, seats: Seat[]): AdventureState {
     flags: [],
     overridesUsed: [],
     finished: false,
+    res: Object.fromEntries(seats.map((s) => [s.id, initResources(s.sheet)])),
+    knockouts: [],
+    ...(start.fight ? { fight: initFight(start.id, start.fight, seats.length) } : {}),
   };
+}
+
+/** What a seat can pick this turn: story choices, or fight plans. */
+export function optionsFor(
+  scene: Scene,
+  state: AdventureState,
+  seat: Seat,
+): { id: string; label: string; sub?: string; classOnly?: string; check?: Check }[] {
+  if (scene.fight) return plansFor(seat, scene.fight);
+  return choicesFor(scene, state, seat);
 }
 
 export function getScene(m: AdventureModule, id: string): Scene {
@@ -217,6 +282,7 @@ export function resolveTurn(args: {
   const scene = getScene(m, state.sceneId);
   const awake = seats.filter((s) => (state.hp[s.id] ?? 0) > 0);
   const voters = awake.length ? awake : seats;
+  if (scene.fight) return resolveFight(m, scene, state, seats, awake, args.votes, rng);
 
   // 1. Collect one valid vote per conscious seat. Missing votes: companions
   //    choose by personality; absent players go with the group (no vote).
@@ -290,6 +356,7 @@ export function resolveTurn(args: {
       const dmg = Math.max(0, roll(rng, fx.damage).total);
       state.hp[t.id] = Math.max(0, state.hp[t.id] - dmg);
       hpChanges.push({ name: t.sheet.name, delta: -dmg, knockedOut: state.hp[t.id] === 0 });
+      if (state.hp[t.id] === 0) (state.knockouts ??= []).includes(t.id) || state.knockouts!.push(t.id);
     }
   }
   if (fx?.heal) {
@@ -299,6 +366,7 @@ export function resolveTurn(args: {
       if (state.hp[t.id] !== before) hpChanges.push({ name: t.sheet.name, delta: state.hp[t.id] - before, knockedOut: false });
     }
   }
+  if (fx?.rest) for (const c of applyRest(fx.rest, seats, state)) hpChanges.push({ ...c, knockedOut: false });
   if (fx?.gold) state.gold = Math.max(0, state.gold + fx.gold);
   if (fx?.setFlag && !state.flags.includes(fx.setFlag)) state.flags.push(fx.setFlag);
 
@@ -314,13 +382,31 @@ export function resolveTurn(args: {
     text: outcome.text,
     hpChanges,
   };
+  return advance(m, state, seats, log, outcome.goto);
+}
+
+/**
+ * Move to the next scene and check for the end of the adventure. Outside a
+ * fight, anyone knocked out comes round with 1 HP once the danger passes.
+ */
+function advance(m: AdventureModule, state: AdventureState, seats: Seat[], log: TurnLog, goto: string) {
   state.turn += 1;
-  state.sceneId = outcome.goto;
+  state.sceneId = goto;
   const next = getScene(m, state.sceneId);
+  const allDown = seats.every((s) => state.hp[s.id] === 0);
+  if (!state.fight && !allDown) {
+    for (const s of seats) {
+      if (state.hp[s.id] === 0) {
+        state.hp[s.id] = 1;
+        log.text += ` ${s.sheet.name} comes round with 1 HP.`;
+      }
+    }
+  }
+  if (next.fight && !state.fight && !next.ending) state.fight = initFight(next.id, next.fight, seats.length);
   if (next.ending) {
     state.finished = true;
     state.ending = next.ending;
-  } else if (seats.every((s) => state.hp[s.id] === 0)) {
+  } else if (allDown) {
     state.finished = true;
     state.ending = "defeat";
   } else if (state.turn > m.maxTurns) {
@@ -328,4 +414,56 @@ export function resolveTurn(args: {
     state.ending = "neutral";
   }
   return { state, log };
+}
+
+/** A fight turn: everyone's plan is used (no vote), then rounds are played. */
+function resolveFight(
+  m: AdventureModule,
+  scene: Scene,
+  state: AdventureState,
+  seats: Seat[],
+  awake: Seat[],
+  votes: Vote[],
+  rng: Rng,
+): { state: AdventureState; log: TurnLog } {
+  const spec = scene.fight!;
+  state.fight ??= initFight(scene.id, spec, seats.length);
+  const plans = new Map<string, string>();
+  const logVotes: TurnLog["votes"] = [];
+  for (const seat of awake) {
+    const v = votes.find((x) => x.seatId === seat.id);
+    const allowed = plansFor(seat, spec).map((p) => p.id);
+    let plan: string;
+    let auto = false;
+    if (v && allowed.includes(v.choiceId)) plan = v.choiceId;
+    else if (seat.id.startsWith("c:")) {
+      plan = companionPlan(seat, spec, state, rng);
+      auto = true;
+    } else {
+      plan = ABSENT_PLAN;
+      auto = true;
+    }
+    plans.set(seat.id, plan);
+    logVotes.push({ seatId: seat.id, name: seat.sheet.name, choiceId: plan, auto });
+  }
+  const fightBefore = state.fight;
+  const r = runFightTurn({ spec, state, seats, plans, rng });
+  const outcome = r.result === "won" ? spec.win : r.result === "lost" ? spec.lose : r.result === "fled" ? spec.flee! : undefined;
+  const enemies = (state.fight ?? fightBefore).enemies.map((e) => ({ name: e.name, hp: e.hp, maxHp: e.maxHp }));
+  const log: TurnLog = {
+    turn: state.turn,
+    sceneId: scene.id,
+    choiceId: "fight",
+    choiceLabel: r.result === "fled" ? "Retreat" : "Fight",
+    votes: logVotes,
+    decidedBy: "plans",
+    text: outcome?.text ?? "The fight goes on.",
+    hpChanges: r.hpChanges,
+    fight: { lines: r.lines, result: r.result, enemies },
+  };
+  if (outcome?.effects?.gold) state.gold = Math.max(0, state.gold + outcome.effects.gold);
+  if (outcome?.effects?.setFlag && !state.flags.includes(outcome.effects.setFlag)) state.flags.push(outcome.effects.setFlag);
+  if (outcome?.effects?.heal) for (const s of seats) state.hp[s.id] = Math.min(s.sheet.maxHp, state.hp[s.id] + outcome.effects.heal);
+  if (outcome?.effects?.rest) applyRest(outcome.effects.rest, seats, state);
+  return advance(m, state, seats, log, outcome ? outcome.goto : scene.id);
 }

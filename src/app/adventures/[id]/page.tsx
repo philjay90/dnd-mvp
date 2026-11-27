@@ -2,10 +2,11 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { Screen } from "@/components/Screen";
-import { SubmitButton } from "@/components/SubmitButton";
+import { ArtModal, ResultSequence, type ResultStep } from "@/components/Overlay";
 import { requireUser } from "@/lib/auth";
 import { humanVoters, maybeResolve, toSeats, type AdventureRow, type TurnLog } from "@/lib/game";
-import { checkName, choicesFor, getScene, type Choice, type Seat } from "@/engine/adventure";
+import { checkName, getScene, optionsFor, type AdventureState, type Check, type Seat } from "@/engine/adventure";
+import { PLANS } from "@/engine/combat";
 import { BACKGROUNDS } from "@/engine/srd/backgrounds";
 import { signed, type Ability, type SkillId } from "@/engine/srd/core";
 import { castVote, markSeen } from "../actions";
@@ -20,10 +21,10 @@ export default async function AdventurePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ change?: string }>;
+  searchParams: Promise<{ change?: string; panel?: string }>;
 }) {
   const { id } = await params;
-  const { change } = await searchParams;
+  const { change, panel } = await searchParams;
   const { supabase, user } = await requireUser();
 
   // If the deadline passed while nobody was looking, settle the turn now.
@@ -49,11 +50,19 @@ export default async function AdventurePage({
   if (log && log.turn > seen) {
     const prevScene = adv.module.scenes.find((s) => s.id === log.sceneId) ?? scene;
     return (
-      <Screen banner="full" art={prevScene.art} title={prevScene.title} status={`Turn ${log.turn} result`}>
-        <TurnResult log={log} seatById={seatById} module={adv.module} />
-        <form action={markSeen.bind(null, id, log.turn)}>
-          <SubmitButton className="btn" pendingText="...">{finished ? "See how it ends" : "Continue"}</SubmitButton>
-        </form>
+      <Screen
+        art={prevScene.art}
+        title={prevScene.title}
+        status={`Turn ${log.turn} result`}
+        overlay={
+          <ResultSequence
+            steps={resultSteps(log, seatById, adv.module)}
+            action={markSeen.bind(null, id, log.turn)}
+            finalLabel={finished ? "See how it ends" : "Continue"}
+          />
+        }
+      >
+        <p className="dim">{prevScene.text}</p>
       </Screen>
     );
   }
@@ -62,11 +71,17 @@ export default async function AdventurePage({
   const waiting = humanVoters(adv).filter((s) => !votes?.some((v) => `u:${v.user_id}` === s.id));
   const awake = seats.filter((s) => (adv.state.hp[s.id] ?? 0) > 0);
   const canVote = !!mySeat && (adv.state.hp[mySeat.id] ?? 0) > 0;
+  const fighting = !!scene.fight && !finished;
+  const myPick = myVote
+    ? (fighting ? PLANS.find((p) => p.id === myVote.choice_id)?.label : scene.choices.find((c) => c.id === myVote.choice_id)?.label) ??
+      myVote.choice_id
+    : undefined;
 
-  const view = (c: Choice): ChoiceView => ({
+  const view = (c: { id: string; label: string; sub?: string; classOnly?: string; check?: Check }): ChoiceView => ({
     id: c.id,
     label: c.label,
     classOnly: c.classOnly,
+    sub: c.sub,
     check: c.check ? `${checkName(c.check.kind)}, DC ${c.check.dc}${c.check.who === "all" ? ", everyone rolls" : ""}` : undefined,
     hint: c.check ? checkHint(c.check.kind, c.check.who, awake, mySeat) : undefined,
     voters: (votes ?? [])
@@ -77,8 +92,31 @@ export default async function AdventurePage({
   });
 
   return (
-    <Screen banner="full" art={scene.art} title={finished && !scene.ending ? "The End" : scene.title} status={status}>
+    <Screen
+      art={scene.art}
+      title={finished && !scene.ending ? "The End" : scene.title}
+      status={status}
+      menuItems={[{ href: `/adventures/${id}?panel=party`, label: "Party status" }]}
+      overlay={
+        panel === "party" ? (
+          <ArtModal
+            title="Party status"
+            foot={
+              <>
+                <span />
+                <Link className="btnlike" href={`/adventures/${id}`}>Close</Link>
+              </>
+            }
+          >
+            <div className="art-modal-body">
+              <PartyStatus seats={seats} state={adv.state} />
+            </div>
+          </ArtModal>
+        ) : undefined
+      }
+    >
       {(!finished || scene.ending) && <p>{scene.text}</p>}
+      {fighting && adv.state.fight && <EnemyStatus enemies={adv.state.fight.enemies} />}
       {finished && !scene.ending && (
         <p>
           {adv.state.ending === "defeat"
@@ -86,8 +124,6 @@ export default async function AdventurePage({
             : "Time has run out. The adventure ends here, unfinished."}
         </p>
       )}
-
-      <PartyStatus seats={seats} hp={adv.state.hp} gold={adv.state.gold} />
 
       {finished ? (
         <p>
@@ -100,8 +136,8 @@ export default async function AdventurePage({
           ) : myVote && change !== "1" ? (
             <div className="panel-box">
               <p className="ok">
-                You chose: {scene.choices.find((c) => c.id === myVote.choice_id)?.label ?? myVote.choice_id}
-                {myVote.use_override ? " (override!)" : ""}
+                {fighting ? "Your plan" : "You chose"}: {myPick}
+                {myVote.use_override && !fighting ? " (override!)" : ""}
               </p>
               <p className="dim">
                 {waiting.length
@@ -109,19 +145,20 @@ export default async function AdventurePage({
                   : "Everyone has chosen."}{" "}
                 Your choice is saved, so you can close the game and come back.
               </p>
-              <p><Link className="link" href="?change=1">Change my choice</Link></p>
+              <p><Link className="link" href="?change=1">{fighting ? "Change my plan" : "Change my choice"}</Link></p>
             </div>
           ) : (
             <VoteForm
               action={castVote.bind(null, adv.id)}
-              choices={choicesFor(scene, adv.state, mySeat!).map(view)}
+              choices={optionsFor(scene, adv.state, mySeat!).map(view)}
+              fight={fighting}
               myChoice={myVote?.choice_id}
               canOverride={!adv.state.overridesUsed.includes(mySeat!.id)}
               overriding={!!myVote?.use_override}
             />
           )}
           <p className="dim line">
-            Turn ends when everyone has chosen, or {timeLeft(adv.deadline)}.{" "}
+            {fighting ? "The fight plays out" : "Turn ends"} when everyone has chosen, or {timeLeft(adv.deadline)}.{" "}
             <Link className="link" href={`/parties/${adv.party_id}`}>Party</Link>
           </p>
         </>
@@ -147,71 +184,139 @@ function checkHint(kind: string, who: "best" | "all", awake: Seat[], me?: Seat):
   return parts.join(". ");
 }
 
-/** A compact 2-column strip: name, HP bar and HP for each seat. */
-function PartyStatus({ seats, hp, gold }: { seats: Seat[]; hp: Record<string, number>; gold: number }) {
-  return (
-    <div className="pstatus">
-      {seats.map((s) => {
-        const h = hp[s.id] ?? 0;
-        const pct = Math.round((100 * h) / s.sheet.maxHp);
-        return (
-          <div key={s.id} className="pcell">
-            <span className={`cls-${s.sheet.classId}`}>
-              {s.sheet.name}
-              {s.id.startsWith("c:") ? <span className="dim"> (AI)</span> : null}
-            </span>
-            <span className="hpbar" aria-hidden="true">
-              <span style={{ width: `${pct}%` }} className={pct <= 25 ? "low" : pct <= 50 ? "mid" : undefined} />
-            </span>
-            <span className={h === 0 ? "error" : "dim"}>{h === 0 ? "KNOCKED OUT" : `HP ${h}/${s.sheet.maxHp}`}</span>
-          </div>
-        );
-      })}
-      {gold > 0 && <div className="pcell dim">Gold: {gold}</div>}
-    </div>
-  );
-}
-
-function TurnResult({ log, seatById, module }: { log: TurnLog; seatById: Map<string, Seat>; module: AdventureRow["module"] }) {
-  const how = { majority: "by majority vote", "tie-break": "on a coin toss after a tie", override: "by override" }[log.decidedBy];
-  const label = (choiceId: string) =>
-    module.scenes.find((s) => s.id === log.sceneId)?.choices.find((c) => c.id === choiceId)?.label ?? choiceId;
+/** Everyone's HP (and spell slots), for the menu's Party status pop-up. */
+function PartyStatus({ seats, state }: { seats: Seat[]; state: AdventureState }) {
   return (
     <>
-      <h2>The votes</h2>
-      {log.votes.map((v) => {
-        const s = seatById.get(v.seatId);
-        return (
-          <p className="feature" key={v.seatId}>
-            <span className={s ? `cls-${s.sheet.classId}` : undefined}>{v.name}</span>
-            {v.auto ? <span className="dim"> (AI)</span> : ""}: {label(v.choiceId)}
-          </p>
-        );
-      })}
-      <p>
-        The party goes with <b className="ok">&quot;{log.choiceLabel}&quot;</b> {how}.
-      </p>
-      {log.check && (
-        <>
-          <h2>The roll</h2>
-          <p>
-            {checkName(log.check.kind)}, needs {log.check.dc}:{" "}
-            {log.check.rolls.map((r) => `${r.name} rolled ${r.roll}${signed(r.bonus)} = ${r.total}`).join("; ")}.
-          </p>
-          <p className={log.check.success ? "result-ok" : "result-bad"}>{log.check.success ? "SUCCESS!" : "FAILURE!"}</p>
-        </>
-      )}
-      <h2>What happens</h2>
-      <p>{log.text}</p>
-      {log.hpChanges.length > 0 && (
+      <div className="pstatus">
+        {seats.map((s) => {
+          const h = state.hp[s.id] ?? 0;
+          const pct = Math.round((100 * h) / s.sheet.maxHp);
+          const res = state.res?.[s.id];
+          const slots = s.sheet.spellcasting?.slots.map((sl) => `${res?.slots[String(sl.level)] ?? sl.count}/${sl.count}`);
+          return (
+            <div key={s.id} className="pcell">
+              <span className={`cls-${s.sheet.classId}`}>
+                {s.sheet.name}
+                {s.id.startsWith("c:") ? <span className="dim"> (AI)</span> : null}
+              </span>
+              <span className="hpbar" aria-hidden="true">
+                <span style={{ width: `${pct}%` }} className={pct <= 25 ? "low" : pct <= 50 ? "mid" : undefined} />
+              </span>
+              <span className={h === 0 ? "error" : "dim"}>{h === 0 ? "KNOCKED OUT" : `HP ${h}/${s.sheet.maxHp}`}</span>
+              {slots && <span className="slots">Spell slots {slots.join(" · ")}</span>}
+            </div>
+          );
+        })}
+      </div>
+      <p className="dim">Gold: {state.gold}</p>
+      {(state.knockouts?.length ?? 0) > 0 && (
         <p className="dim">
-          {log.hpChanges
-            .map((h) => `${h.name} ${h.delta > 0 ? "+" : ""}${h.delta} HP${h.knockedOut ? " (knocked out!)" : ""}`)
-            .join(", ")}
+          Knocked out this adventure (a scar each at the end):{" "}
+          {state.knockouts!.map((k) => seats.find((s) => s.id === k)?.sheet.name).join(", ")}
         </p>
       )}
     </>
   );
+}
+
+function EnemyStatus({ enemies }: { enemies: { name: string; hp: number; maxHp: number }[] }) {
+  return (
+    <div className="estatus">
+      {enemies.map((e) => {
+        const pct = Math.round((100 * e.hp) / e.maxHp);
+        return (
+          <div key={e.name} className={`pcell${e.hp === 0 ? " down" : ""}`}>
+            <span>{e.name}</span>
+            <span className="hpbar" aria-hidden="true">
+              <span style={{ width: `${pct}%` }} className={pct <= 25 ? "low" : pct <= 50 ? "mid" : undefined} />
+            </span>
+            <span className="dim">{e.hp === 0 ? "DOWN" : pct <= 50 ? "Bloodied" : "Unhurt" }</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The pop-ups shown after a turn: the dice, then what happened. */
+function resultSteps(log: TurnLog, seatById: Map<string, Seat>, module: AdventureRow["module"]): ResultStep[] {
+  const steps: ResultStep[] = [];
+  const name = (seatId: string, fallback: string) => {
+    const s = seatById.get(seatId);
+    return <span className={s ? `cls-${s.sheet.classId}` : undefined}>{fallback}</span>;
+  };
+  const hp =
+    log.hpChanges.length > 0 ? (
+      <p className="dim">
+        {log.hpChanges.map((h) => `${h.name} ${h.delta > 0 ? "+" : ""}${h.delta} HP${h.knockedOut ? " (knocked out!)" : ""}`).join(", ")}
+      </p>
+    ) : null;
+
+  if (log.fight) {
+    const planLabel = (id: string) => PLANS.find((p) => p.id === id)?.label ?? id;
+    steps.push({
+      kind: "text",
+      title: log.fight.result === "ongoing" ? "The fight" : log.fight.result === "won" ? "Victory!" : log.fight.result === "fled" ? "Retreat!" : "Defeat",
+      body: (
+        <>
+          <p className="line dim">
+            Plans:{" "}
+            {log.votes.map((v, k) => (
+              <span key={v.seatId}>
+                {k ? " · " : ""}
+                {name(v.seatId, v.name)}: {planLabel(v.choiceId)}
+                {v.auto ? " (auto)" : ""}
+              </span>
+            ))}
+          </p>
+          <ul className="fightlog">
+            {log.fight.lines.map((l, k) => (
+              <li
+                key={k}
+                className={
+                  l.startsWith("Round ") ? "round" : /knocked out|is down/i.test(l) ? "ko" : /falls!|fight is won|back up|Healing|Cure/.test(l) ? "good" : undefined
+                }
+              >
+                {l}
+              </li>
+            ))}
+          </ul>
+          {log.fight.result !== "ongoing" && <p>{log.text}</p>}
+          {hp}
+        </>
+      ),
+    });
+    return steps;
+  }
+
+  const how = { majority: "by majority vote", "tie-break": "on a coin toss after a tie", override: "by override", plans: "" }[log.decidedBy];
+  const label = (choiceId: string) =>
+    module.scenes.find((s) => s.id === log.sceneId)?.choices.find((c) => c.id === choiceId)?.label ?? choiceId;
+  if (log.check) {
+    steps.push({ kind: "dice", title: `${checkName(log.check.kind)} check`, dc: log.check.dc, rolls: log.check.rolls, success: log.check.success });
+  }
+  steps.push({
+    kind: "text",
+    title: "What happens",
+    body: (
+      <>
+        <p>
+          The party goes with <b className="ok">&quot;{log.choiceLabel}&quot;</b> {how}.
+        </p>
+        <p>{log.text}</p>
+        {hp}
+        <p className="dim line">Votes:</p>
+        {log.votes.map((v) => (
+          <p className="line dim" key={v.seatId}>
+            {name(v.seatId, v.name)}
+            {v.auto ? " (AI)" : ""}: {label(v.choiceId)}
+          </p>
+        ))}
+      </>
+    ),
+  });
+  return steps;
 }
 
 function timeLeft(deadline: string): string {

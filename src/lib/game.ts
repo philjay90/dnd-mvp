@@ -13,7 +13,14 @@ export interface SeatRecord {
   personality?: Personality;
   /** Player name for "waiting on ..." lines. */
   playerName?: string;
+  /** The saved character this seat plays (players only), to record scars. */
+  characterId?: string;
+  /** Scars the character had when the adventure began. */
+  scars?: number;
 }
+
+/** Each scar costs 1 max HP, up to 5. TODO(phil): confirm this is the penalty you want. */
+export const MAX_SCAR_PENALTY = 5;
 
 export interface AdventureRow {
   id: string;
@@ -28,7 +35,11 @@ export interface AdventureRow {
 }
 
 export function toSeats(records: SeatRecord[]): Seat[] {
-  return records.map((r) => ({ id: r.id, sheet: buildCharacter(r.choices), personality: r.personality }));
+  return records.map((r) => {
+    const sheet = buildCharacter(r.choices);
+    const penalty = Math.min(MAX_SCAR_PENALTY, r.scars ?? 0);
+    return { id: r.id, sheet: { ...sheet, maxHp: Math.max(1, sheet.maxHp - penalty) }, personality: r.personality };
+  });
 }
 
 export function deadlineFromNow(): string {
@@ -45,13 +56,19 @@ export class SetupError extends Error {}
 export async function startAdventure(args: {
   partyId: string;
   module: AdventureModule;
-  members: { user_id: string; display_name: string; choices: CharacterChoices }[];
+  members: { user_id: string; display_name: string; choices: CharacterChoices; character_id?: string; scars?: number }[];
   companionIds: string[];
 }): Promise<string> {
   const admin = supabaseAdmin();
   if (!admin) throw new SetupError("The game server's secret key isn't set up yet.");
   const seats: SeatRecord[] = [
-    ...args.members.map((m) => ({ id: `u:${m.user_id}`, choices: m.choices, playerName: m.display_name })),
+    ...args.members.map((m) => ({
+      id: `u:${m.user_id}`,
+      choices: m.choices,
+      playerName: m.display_name,
+      characterId: m.character_id,
+      scars: m.scars ?? 0,
+    })),
     ...args.companionIds.flatMap((cid) => {
       const c = getCompanion(cid);
       return c ? [{ id: `c:${c.id}`, choices: c.choices, personality: c.personality }] : [];
@@ -122,6 +139,16 @@ export async function maybeResolve(adventureId: string): Promise<boolean> {
     .select("id");
   if (!updated || updated.length === 0) return false;
   await admin.from("adventure_turns").insert({ adventure_id: adv.id, turn: log.turn, log });
+
+  // The adventure is over: everyone who was knocked out keeps a scar.
+  if (state.finished) {
+    for (const seat of adv.seats) {
+      if (seat.characterId && state.knockouts?.includes(seat.id)) {
+        const { data: ch } = await admin.from("characters").select("scars").eq("id", seat.characterId).maybeSingle();
+        if (ch) await admin.from("characters").update({ scars: (ch.scars ?? 0) + 1 }).eq("id", seat.characterId);
+      }
+    }
+  }
   return true;
 }
 

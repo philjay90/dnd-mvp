@@ -6,41 +6,46 @@ import { signOut } from "@/app/login/actions";
  * The one screen layout used everywhere: pixel-art banner on top, a title bar
  * with the location, status and the global MENU, then the text box.
  *
- * banner="full" shows the whole scene (adventure screens); "slim" shows a
- * short strip so menu screens fit on one phone screen.
+ * The art is always shown full size. `overlay` puts a pop-up window (dice,
+ * story text, party status) on top of the art.
  */
 export function Screen({
   art = "/art/tavern.png",
   artAlt = "",
-  banner = "slim",
   title,
   status,
   menu = true,
+  menuItems = [],
+  overlay,
   children,
 }: {
   art?: string | null;
   artAlt?: string;
-  banner?: "full" | "slim";
   title: string;
   status?: string;
   /** Show the global menu. Off for signed-out and loading screens. */
   menu?: boolean;
+  /** Extra menu entries for this screen (e.g. Party status), listed first. */
+  menuItems?: { href: string; label: string }[];
+  overlay?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <main className="crt">
       <div className="monitor">
         {art && (
-          <div className={`banner ${banner}`}>
+          <div className="banner">
             {/* Pixel art is tiny (192x144); the browser scales it up without smoothing. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={art} alt={artAlt} width={192} height={144} />
+            {overlay}
           </div>
         )}
+        {!art && overlay}
         <div className="titlebar">
           <span className="t-title">{title}</span>
           {status && <span className="t-status">{status}</span>}
-          {menu && <GlobalMenu />}
+          {menu && <GlobalMenu items={menuItems} />}
         </div>
         <div className="panel">{children}</div>
       </div>
@@ -49,11 +54,16 @@ export function Screen({
 }
 
 /** Opens a boxed menu over the screen. Plain HTML, so it works before scripts load. */
-function GlobalMenu() {
+function GlobalMenu({ items }: { items: { href: string; label: string }[] }) {
   return (
     <details className="gmenu">
       <summary>MENU</summary>
       <nav className="gmenu-box" aria-label="Main menu">
+        {items.map((i) => (
+          <Link key={i.href} href={i.href} className="gmenu-hi">
+            {i.label}
+          </Link>
+        ))}
         <Link href="/">Tavern</Link>
         <Link href="/#characters">My characters</Link>
         <Link href="/#parties">My parties</Link>

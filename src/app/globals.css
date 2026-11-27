@@ -63,12 +63,11 @@ body {
   @keyframes flicker { 0%, 96%, 100% { opacity: 0; } 97% { opacity: 1; } }
 }
 
-.banner { background: #000; line-height: 0; border-bottom: 3px solid #000; text-align: center; }
-/* Full scene on adventure screens, but never more than ~a third of the phone. */
-.banner.full img { width: 100%; max-height: 32dvh; object-fit: contain; }
-/* Menu screens: a short strip from the middle of the picture. */
-.banner.slim img { width: 100%; aspect-ratio: 192 / 56; object-fit: cover; }
+/* The scene art: always the whole picture, full width. Pop-ups sit on top of it. */
+.banner { position: relative; background: #000; line-height: 0; border-bottom: 3px solid #000; }
 .banner img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
   height: auto;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
@@ -279,3 +278,54 @@ details.section[open] > summary::before { content: "\25BC  "; }
 .hpbar > span { display: block; height: 100%; background: var(--ok); }
 .hpbar > span.mid { background: var(--accent); }
 .hpbar > span.low { background: var(--danger); }
+
+.gmenu-box a.gmenu-hi { color: var(--accent); }
+
+/* --- Pop-ups over the art: story text, dice, party status --------------- */
+.art-modal {
+  position: absolute; inset: 0; z-index: 8; line-height: 1.15;
+  display: flex; align-items: stretch; justify-content: center;
+  padding: 8px; background: rgba(0, 0, 0, 0.35);
+}
+.art-modal-box {
+  flex: 1; display: flex; flex-direction: column; min-height: 0;
+  background: rgba(8, 10, 8, 0.94); border: 3px double var(--text); border-radius: 4px;
+  box-shadow: 0 4px 0 rgba(0,0,0,0.7);
+}
+.art-modal-title { color: var(--accent); text-transform: uppercase; padding: 4px 8px; border-bottom: 2px solid var(--line); }
+.art-modal-body { flex: 1; overflow-y: auto; padding: 6px 8px; -webkit-overflow-scrolling: touch; }
+.art-modal-body p { margin: 0 0 6px; }
+.art-modal-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 6px; border-top: 2px solid var(--line); }
+.art-modal-foot .more { color: var(--dim); font-size: 0.85em; }
+.art-modal-foot button, .art-modal-foot a.btnlike {
+  font: inherit; cursor: pointer; color: var(--bar); background: var(--accent); text-shadow: none;
+  border: 0; border-radius: 3px; padding: 4px 12px; min-height: 36px; text-decoration: none; display: inline-flex; align-items: center;
+}
+.fightlog { list-style: none; padding: 0; margin: 0 0 6px; font-size: 0.9em; }
+.fightlog li { margin: 0 0 2px; }
+.fightlog li.round { color: var(--accent); margin-top: 4px; }
+.fightlog li.ko { color: var(--danger); }
+.fightlog li.good { color: var(--ok); }
+
+/* Dice */
+.dice-stage { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 6px; }
+.die { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.die svg { width: 84px; height: 84px; overflow: visible; }
+.dice-stage.many .die svg { width: 60px; height: 60px; }
+.die .face { fill: #1b1a3a; stroke: var(--accent); stroke-width: 3; }
+.die .facet { fill: none; stroke: rgba(242, 193, 78, 0.45); stroke-width: 1.5; }
+.die text { fill: var(--text); font-family: var(--font-crt), monospace; font-size: 30px; text-anchor: middle; dominant-baseline: central; }
+.die.crit .face { stroke: var(--ok); } .die.fumble .face { stroke: var(--danger); }
+.die.rolling svg { animation: tumble 0.25s steps(4) infinite; }
+@keyframes tumble { 0% { transform: rotate(0); } 50% { transform: rotate(14deg) translateY(-4px); } 100% { transform: rotate(-10deg); } }
+@media (prefers-reduced-motion: reduce) { .die.rolling svg { animation: none; } }
+.die .who { font-size: 0.85em; color: var(--dim); }
+.die .sum { font-size: 0.9em; }
+.verdict { text-align: center; font-size: 1.4em; letter-spacing: 2px; padding: 2px 0 4px; }
+
+/* Enemies in a fight */
+.estatus { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; margin: 4px 0 8px; font-size: 0.9em; }
+.estatus .pcell > span:first-child { color: var(--danger); }
+.estatus .pcell.down > span:first-child { color: var(--dim); text-decoration: line-through; }
+.pstatus .slots { font-size: 0.85em; color: var(--wizard); }
+.scroll-hint { position: sticky; bottom: -6px; margin: 0 -8px -6px; padding: 10px 8px 2px; text-align: right; color: var(--accent); font-size: 0.85em; pointer-events: none; background: linear-gradient(rgba(8,10,8,0), rgba(8,10,8,0.97) 55%); }

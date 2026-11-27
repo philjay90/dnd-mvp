@@ -31,7 +31,7 @@ async function beginWith(partyId: string, module: AdventureModule, onStarted?: (
   // Read the party as the signed-in player: this proves they are a member.
   const { data: members } = await supabase
     .from("party_members")
-    .select("user_id, profiles(display_name), characters(choices)")
+    .select("user_id, character_id, profiles(display_name), characters(choices, scars)")
     .eq("party_id", partyId);
   if (!members || members.length === 0) redirect("/");
   const { data: comps } = await supabase.from("party_companions").select("companion_id").eq("party_id", partyId);
@@ -48,6 +48,8 @@ async function beginWith(partyId: string, module: AdventureModule, onStarted?: (
         user_id: m.user_id,
         display_name: (one(m.profiles) as { display_name: string } | null)?.display_name ?? "?",
         choices: (one(m.characters) as { choices: CharacterChoices }).choices,
+        character_id: m.character_id as string,
+        scars: (one(m.characters) as { scars?: number }).scars ?? 0,
       })),
       companionIds: (comps ?? []).map((c) => c.companion_id),
     });

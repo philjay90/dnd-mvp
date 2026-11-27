@@ -4,6 +4,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { validateModule, type AdventureModule, type Choice, type Scene } from "@/engine/adventure";
 import { SKILLS } from "@/engine/srd/core";
+import { MONSTERS, XP_BUDGET_PER_PC } from "@/engine/srd/monsters";
 import { artConfigured, fallbackArt, paintScene } from "./art";
 import { supabaseAdmin } from "./supabase/admin";
 
@@ -23,6 +24,23 @@ const OutcomeSchema = z.object({
   heal: z.number().int().nullable(),
   gold: z.number().int().nullable(),
   set_flag: z.string().nullable(),
+  rest: z.enum(["short", "long"]).nullable(),
+});
+
+const MONSTER_IDS = MONSTERS.map((m) => m.id) as [string, ...string[]];
+
+const FightSchema = z.object({
+  enemies: z.array(
+    z.object({
+      monster: z.enum(MONSTER_IDS),
+      name: z.string(),
+      count: z.number().int(),
+      boss: z.boolean(),
+    }),
+  ),
+  win: OutcomeSchema,
+  lose: OutcomeSchema,
+  flee: OutcomeSchema.nullable(),
 });
 
 const ChoiceSchema = z.object({
@@ -46,6 +64,7 @@ const SceneSchema = z.object({
   text: z.string(),
   ending: z.enum(["victory", "defeat", "neutral"]).nullable(),
   choices: z.array(ChoiceSchema),
+  fight: FightSchema.nullable(),
 });
 
 export const GeneratedSchema = z.object({
@@ -72,7 +91,16 @@ Structure rules (the engine rejects adventures that break them):
 - Tags: 1 or 2 personality tags per choice (bold, cautious, curious, kind, greedy, sly) describing who would pick it. AI companions vote by these.
 - Lengths: scene text 50 to 110 words, second person plural ("you"). Choice labels under 60 characters, imperative ("Pick the lock"). Outcome text 1 to 3 sentences.
 - image_description: what the location looks like, for a pixel-art background with no people in the foreground (e.g. "a flooded stone crypt with broken coffins and hanging chains"). lighting: indoor/outdoor, time of day and light source (e.g. "underground, no sky, lit by green fungus glow").
-- blurb: one or two sentences that hook the players without spoiling the ending.`;
+- blurb: one or two sentences that hook the players without spoiling the ending.
+
+Fights (the engine plays them; players pick a plan each turn):
+- Include exactly three fight scenes: two ordinary fights and one boss fight (the final confrontation). A fight scene has fight set and an EMPTY choices list; every other scene has fight null.
+- The scene before a fight should usually offer a way to avoid or soften it (sneak past, talk, bribe, trick) that leads elsewhere, plus a choice that leads into the fight. Failed checks can also lead into a fight.
+- fight.enemies: monsters from this list only (id: XP, one line). Give each group a flavourful name that fits the story (e.g. name "Drowned Villager" for zombie); the numbers stay the engine's.
+${MONSTERS.map((m) => `  ${m.id}: ${m.xp} XP. ${m.blurb}`).join("\n")}
+- Size every fight for FOUR level-3 characters (the engine shrinks fights for smaller parties). Total XP (XP x count, summed): ordinary fights 400 to 900, the boss fight 900 to ${XP_BUDGET_PER_PC * 4}. Never more than ${XP_BUDGET_PER_PC * 4}. 1 to 8 enemies per fight, count 1 to 6 per group. Mark exactly one group in the boss fight with boss true (count 1); every other group has boss false.
+- fight.win leads on with the story; fight.lose goes to the "defeat" ending; fight.flee (the party retreats) goes to the "neutral" ending or a sensible earlier scene, or null if retreat is impossible.
+- After the first fight, give the party one chance to catch their breath: an outcome with rest "short". Use rest "long" at most once, if ever. Otherwise rest is null.`;
 
 function partyBrief(classes: string[], premise: string | null, party: string[]): string {
   const lines = [
@@ -93,8 +121,9 @@ export function toModule(g: Generated, id: string): AdventureModule {
     text: o.text,
     goto: o.goto,
     effects:
-      o.damage || o.heal || o.gold || o.set_flag
+      o.damage || o.heal || o.gold || o.set_flag || o.rest
         ? {
+            rest: o.rest ?? undefined,
             damage: o.damage ?? undefined,
             damageTo: o.damage_to ?? (o.damage ? "party" : undefined),
             heal: o.heal ?? undefined,
@@ -111,6 +140,14 @@ export function toModule(g: Generated, id: string): AdventureModule {
     lighting: s.lighting,
     text: s.text,
     ending: s.ending ?? undefined,
+    fight: s.fight
+      ? {
+          enemies: s.fight.enemies.map((e) => ({ monster: e.monster, name: e.name || undefined, count: e.count, boss: e.boss || undefined })),
+          win: outcome(s.fight.win),
+          lose: outcome(s.fight.lose),
+          flee: s.fight.flee ? outcome(s.fight.flee) : undefined,
+        }
+      : undefined,
     choices: s.choices.map(
       (c): Choice => ({
         id: c.id,
@@ -127,7 +164,19 @@ export function toModule(g: Generated, id: string): AdventureModule {
       }),
     ),
   }));
-  return { id, title: g.title, blurb: g.blurb, maxTurns: 10, start: g.start, scenes };
+  // Story scenes plus room for fights to run 2-3 turns each.
+  const fights = scenes.filter((x) => x.fight).length;
+  return { id, title: g.title, blurb: g.blurb, maxTurns: 10 + 2 * fights, start: g.start, scenes };
+}
+
+/** Extra checks for AI adventures on top of the engine's own validator. */
+export function aiChecks(m: AdventureModule): string[] {
+  const errs = validateModule(m, 4);
+  const fights = m.scenes.filter((s) => s.fight);
+  if (fights.length < 2) errs.push(`Needs three fight scenes (two fights and a boss); found ${fights.length}`);
+  const bosses = fights.filter((s) => s.fight!.enemies.some((e) => e.boss));
+  if (bosses.length !== 1) errs.push(`Exactly one fight must have a boss group; found ${bosses.length}`);
+  return errs;
 }
 
 /** Ask Claude for an adventure; one repair round if the engine rejects it. */
@@ -152,7 +201,7 @@ export async function writeAdventure(args: {
     const g = response.parsed_output;
     if (!g) throw new Error("The AI's answer could not be read.");
     const module = toModule(g, args.id);
-    const errors = validateModule(module);
+    const errors = aiChecks(module);
     if (errors.length === 0) return module;
     if (attempt === 1) throw new Error(`The adventure had rule problems: ${errors.slice(0, 3).join("; ")}`);
     messages.push(
