@@ -1,0 +1,167 @@
+:root {
+  --bg: #050505;
+  --screen: #0b0f0b;
+  --text: #e8e2c8;
+  --dim: #9a937a;
+  --accent: #f2c14e;
+  --danger: #e2574c;
+  --ok: #7fd77f;
+  --bar: #2b2a5a;
+  --line: #3a3a3a;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); }
+body {
+  color: var(--text);
+  font-family: var(--font-crt), "Courier New", monospace;
+  font-size: 22px;
+  line-height: 1.15;
+  -webkit-font-smoothing: none;
+}
+
+/* --- The CRT monitor ---------------------------------------------------- */
+.crt {
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  padding: 10px;
+}
+.monitor {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  background: var(--screen);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 0 0 3px #1a1a1a, 0 0 40px rgba(242, 193, 78, 0.08), inset 0 0 80px rgba(0, 0, 0, 0.9);
+  text-shadow: 0 0 2px rgba(232, 226, 200, 0.55), 0 0 8px rgba(232, 226, 200, 0.15);
+  display: flex;
+  flex-direction: column;
+}
+/* Scanlines and vignette sit on top of everything but ignore taps. */
+.monitor::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,0.28) 3px),
+    radial-gradient(ellipse at center, rgba(0,0,0,0) 60%, rgba(0,0,0,0.55) 100%);
+  z-index: 5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .monitor::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: rgba(255, 255, 255, 0.015);
+    animation: flicker 4s infinite steps(1);
+    z-index: 6;
+  }
+  @keyframes flicker { 0%, 96%, 100% { opacity: 0; } 97% { opacity: 1; } }
+}
+
+.banner { background: #000; line-height: 0; border-bottom: 3px solid #000; }
+.banner img {
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  filter: saturate(1.1) contrast(1.05);
+}
+.titlebar {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--bar);
+  color: var(--accent);
+  padding: 4px 12px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  border-top: 2px solid #4c4a8a;
+  border-bottom: 2px solid #14133a;
+}
+.panel { padding: 12px 14px 20px; flex: 1; }
+.panel p { margin: 0 0 12px; }
+.panel h2 { font-size: 1em; color: var(--accent); margin: 16px 0 6px; text-transform: uppercase; font-weight: normal; }
+.dim { color: var(--dim); }
+.error { color: var(--danger); }
+.ok { color: var(--ok); }
+
+/* --- Choices: big tap targets, numbered like an old menu --------------- */
+.choices { list-style: none; padding: 0; margin: 12px 0; counter-reset: c; }
+.choices > li { counter-increment: c; margin: 0 0 6px; }
+.choices li a, .choices li button, .choice {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  text-shadow: inherit;
+  background: transparent;
+  border: 2px solid var(--line);
+  border-radius: 4px;
+  padding: 8px 10px;
+  min-height: 48px;
+  align-items: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.choices li a::before, .choices li button::before {
+  content: counter(c) ".";
+  color: var(--accent);
+  min-width: 1.4em;
+}
+.choices li a:hover, .choices li button:hover,
+.choices li a:focus-visible, .choices li button:focus-visible {
+  border-color: var(--accent);
+  background: rgba(242, 193, 78, 0.08);
+  outline: none;
+}
+.choices .sub { display: block; color: var(--dim); font-size: 0.85em; }
+.choices li button[aria-pressed="true"] { border-color: var(--accent); background: rgba(242, 193, 78, 0.14); }
+
+/* --- Forms ---------------------------------------------------------------- */
+label { display: block; margin: 10px 0 4px; color: var(--dim); }
+input[type="text"], input[type="email"], input[type="password"] {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: #000;
+  border: 2px solid var(--line);
+  border-radius: 4px;
+  padding: 8px 10px;
+  min-height: 48px;
+}
+input:focus { border-color: var(--accent); outline: none; }
+.btn {
+  display: inline-block;
+  font: inherit;
+  color: #000;
+  background: var(--accent);
+  border: 0;
+  border-radius: 4px;
+  padding: 10px 16px;
+  min-height: 48px;
+  margin-top: 14px;
+  cursor: pointer;
+  text-decoration: none;
+  text-shadow: none;
+}
+.btn:disabled { opacity: 0.5; }
+.link { color: var(--accent); }
+.linkbtn { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-shadow: inherit; }
+.row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+/* --- Character sheet ------------------------------------------------------ */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; }
+.stat { border: 2px solid var(--line); border-radius: 4px; text-align: center; padding: 4px; }
+.stat b { display: block; color: var(--accent); font-weight: normal; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; }
+.kv span:nth-child(even) { text-align: right; }
+.feature { margin: 0 0 8px; }
+.feature b { color: var(--accent); font-weight: normal; }
+.code { font-size: 1.8em; letter-spacing: 6px; color: var(--accent); }

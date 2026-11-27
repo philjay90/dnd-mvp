@@ -1,0 +1,93 @@
+/**
+ * Runs the real migration SQL against an in-memory Postgres (PGlite) with a
+ * tiny stand-in for Supabase's auth schema, then checks the party rules.
+ */
+import { beforeAll, describe, expect, it } from "vitest";
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+
+const db = new PGlite();
+const users = {
+  a: "00000000-0000-0000-0000-00000000000a",
+  b: "00000000-0000-0000-0000-00000000000b",
+  c: "00000000-0000-0000-0000-00000000000c",
+  d: "00000000-0000-0000-0000-00000000000d",
+  e: "00000000-0000-0000-0000-00000000000e",
+};
+
+async function as<T = Record<string, unknown>>(uid: string, sql: string, params: unknown[] = []) {
+  return db.transaction(async (tx) => {
+    await tx.query(`select set_config('test.uid', $1, true)`, [uid]);
+    await tx.query(`set local role authenticated`);
+    return (await tx.query<T>(sql, params)).rows;
+  });
+}
+
+beforeAll(async () => {
+  await db.exec(`
+    create role anon; create role authenticated;
+    create schema auth;
+    create table auth.users (id uuid primary key, raw_user_meta_data jsonb);
+    create function auth.uid() returns uuid language sql stable as
+      $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+    grant usage on schema public, auth to authenticated;
+  `);
+  const dir = path.join(__dirname, "..", "supabase", "migrations");
+  for (const f of readdirSync(dir).sort()) await db.exec(readFileSync(path.join(dir, f), "utf8"));
+  // Supabase grants table access to "authenticated" by default; mimic that.
+  await db.exec(`grant all on all tables in schema public to authenticated;
+                 grant execute on all functions in schema public to authenticated;`);
+  for (const [k, id] of Object.entries(users)) {
+    await db.query(`insert into auth.users values ($1, $2)`, [id, JSON.stringify({ display_name: `Player ${k}` })]);
+  }
+});
+
+describe("database rules", () => {
+  let partyId = "";
+  let code = "";
+
+  it("creates profiles on sign-up", async () => {
+    const rows = await db.query(`select display_name from profiles order by id`);
+    expect(rows.rows).toHaveLength(5);
+  });
+
+  it("creates a party with an invite code and its creator as member", async () => {
+    const [r] = await as<{ id: string }>(users.a, `select create_party('The Foolish Four') as id`);
+    partyId = r.id;
+    const [p] = await as<{ invite_code: string }>(users.a, `select invite_code from parties where id = $1`, [partyId]);
+    code = p.invite_code;
+    expect(code).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
+  });
+
+  it("hides the party from non-members", async () => {
+    expect(await as(users.b, `select * from parties`)).toHaveLength(0);
+  });
+
+  it("lets up to 4 join, then refuses the 5th", async () => {
+    for (const u of [users.b, users.c, users.d]) await as(u, `select join_party($1)`, [code.toLowerCase()]);
+    await expect(as(users.e, `select join_party($1)`, [code])).rejects.toThrow(/full/);
+    expect(await as(users.b, `select * from party_members where party_id = $1`, [partyId])).toHaveLength(4);
+  });
+
+  it("rejects a wrong code", async () => {
+    await expect(as(users.e, `select join_party('ZZZZZZ')`)).rejects.toThrow(/invite code/);
+  });
+
+  it("shows party-mates' characters but not strangers'", async () => {
+    await as(users.a, `insert into characters (owner_id, name, choices) values ($1, 'Brakka', '{}')`, [users.a]);
+    await as(users.e, `insert into characters (owner_id, name, choices) values ($1, 'Loner', '{}')`, [users.e]);
+    const seenByB = await as<{ name: string }>(users.b, `select name from characters`);
+    expect(seenByB.map((r) => r.name)).toEqual(["Brakka"]);
+  });
+
+  it("won't let you bring someone else's character", async () => {
+    const [c] = await as<{ id: string }>(users.a, `select id from characters where name = 'Brakka'`);
+    await expect(as(users.b, `select choose_party_character($1, $2)`, [partyId, c.id])).rejects.toThrow(/not your/);
+    await as(users.a, `select choose_party_character($1, $2)`, [partyId, c.id]);
+  });
+
+  it("won't let you insert a character for someone else", async () => {
+    await expect(as(users.b, `insert into characters (owner_id, name, choices) values ($1, 'Fake', '{}')`, [users.a])).rejects.toThrow();
+  });
+});
