@@ -49,7 +49,7 @@ export default async function AdventurePage({
   if (log && log.turn > seen) {
     const prevScene = adv.module.scenes.find((s) => s.id === log.sceneId) ?? scene;
     return (
-      <Screen art={prevScene.art} title={prevScene.title} status={`Turn ${log.turn} result`}>
+      <Screen banner="full" art={prevScene.art} title={prevScene.title} status={`Turn ${log.turn} result`}>
         <TurnResult log={log} seatById={seatById} module={adv.module} />
         <form action={markSeen.bind(null, id, log.turn)}>
           <SubmitButton className="btn" pendingText="...">{finished ? "See how it ends" : "Continue"}</SubmitButton>
@@ -77,7 +77,7 @@ export default async function AdventurePage({
   });
 
   return (
-    <Screen art={scene.art} title={finished && !scene.ending ? "The End" : scene.title} status={status}>
+    <Screen banner="full" art={scene.art} title={finished && !scene.ending ? "The End" : scene.title} status={status}>
       {(!finished || scene.ending) && <p>{scene.text}</p>}
       {finished && !scene.ending && (
         <p>
@@ -95,7 +95,6 @@ export default async function AdventurePage({
         </p>
       ) : (
         <>
-          <h2>What do you do?</h2>
           {!canVote ? (
             <p className="dim">{mySeat ? "You're knocked out. Your friends decide for now." : "You're watching this adventure."}</p>
           ) : myVote && change !== "1" ? (
@@ -121,12 +120,9 @@ export default async function AdventurePage({
               overriding={!!myVote?.use_override}
             />
           )}
-          <p className="dim">
-            The turn resolves when every player has chosen, or {timeLeft(adv.deadline)}. AI companions pick their choice
-            then.
-          </p>
-          <p>
-            <Link className="link" href={`/parties/${adv.party_id}`}>&lt; Party</Link>
+          <p className="dim line">
+            Turn ends when everyone has chosen, or {timeLeft(adv.deadline)}.{" "}
+            <Link className="link" href={`/parties/${adv.party_id}`}>Party</Link>
           </p>
         </>
       )}
@@ -151,25 +147,28 @@ function checkHint(kind: string, who: "best" | "all", awake: Seat[], me?: Seat):
   return parts.join(". ");
 }
 
+/** A compact 2-column strip: name, HP bar and HP for each seat. */
 function PartyStatus({ seats, hp, gold }: { seats: Seat[]; hp: Record<string, number>; gold: number }) {
   return (
-    <>
-      <h2>The party</h2>
-      <div className="kv">
-        {seats.flatMap((s) => {
-          const h = hp[s.id] ?? 0;
-          return [
-            <span key={s.id} className={`cls-${s.sheet.classId}`}>
-              {s.sheet.name} <span className="dim">{s.sheet.className}{s.id.startsWith("c:") ? ", AI" : ""}</span>
-            </span>,
-            <span key={s.id + "hp"} className={h === 0 ? "error" : undefined}>
-              {h === 0 ? "KNOCKED OUT" : `${h}/${s.sheet.maxHp} HP`}
-            </span>,
-          ];
-        })}
-      </div>
-      {gold > 0 && <p className="dim">Party gold: {gold}</p>}
-    </>
+    <div className="pstatus">
+      {seats.map((s) => {
+        const h = hp[s.id] ?? 0;
+        const pct = Math.round((100 * h) / s.sheet.maxHp);
+        return (
+          <div key={s.id} className="pcell">
+            <span className={`cls-${s.sheet.classId}`}>
+              {s.sheet.name}
+              {s.id.startsWith("c:") ? <span className="dim"> (AI)</span> : null}
+            </span>
+            <span className="hpbar" aria-hidden="true">
+              <span style={{ width: `${pct}%` }} className={pct <= 25 ? "low" : pct <= 50 ? "mid" : undefined} />
+            </span>
+            <span className={h === 0 ? "error" : "dim"}>{h === 0 ? "KNOCKED OUT" : `HP ${h}/${s.sheet.maxHp}`}</span>
+          </div>
+        );
+      })}
+      {gold > 0 && <div className="pcell dim">Gold: {gold}</div>}
+    </div>
   );
 }
 

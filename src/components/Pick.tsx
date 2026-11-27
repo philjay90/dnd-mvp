@@ -36,6 +36,7 @@ export function Pick({
   action,
   onConfirm,
   note,
+  layout = "list",
   children,
 }: {
   options: PickOption[];
@@ -52,6 +53,8 @@ export function Pick({
   onConfirm?: (picked: string[]) => void;
   /** Shown when the multiple-choice limit is reached. */
   note?: string;
+  /** "grid": two columns of short names, with the ticked one's details in a box below. */
+  layout?: "list" | "grid";
   children?: ReactNode;
 }) {
   const [picked, setPicked] = useState<string[]>(initial.filter((id) => options.some((o) => o.id === id)));
@@ -68,7 +71,8 @@ export function Pick({
 
   const body = (
     <>
-      <List options={options} name={name} multiple={multiple} picked={picked} full={full} toggle={toggle} />
+      <List options={options} name={name} picked={picked} full={full} toggle={toggle} grid={layout === "grid"} />
+      {layout === "grid" && <Describe option={options.find((o) => o.id === picked[picked.length - 1])} />}
       {full && note && <p className="dim">{note}</p>}
       {children}
       <Confirm
@@ -83,24 +87,39 @@ export function Pick({
   return action ? <form action={action}>{body}</form> : <div>{body}</div>;
 }
 
+function Describe({ option }: { option?: PickOption }) {
+  return (
+    <div className="descbox" aria-live="polite">
+      {option ? (
+        <>
+          <b>{option.title}</b>
+          {option.sub && <>: {option.sub}</>}
+        </>
+      ) : (
+        "Tick one to read about it."
+      )}
+    </div>
+  );
+}
+
 function List({
   options,
   name,
-  multiple,
   picked,
   full,
   toggle,
+  grid,
 }: {
   options: PickOption[];
   name: string;
-  multiple: boolean;
+  grid: boolean;
   picked: string[];
   full: boolean;
   toggle: (id: string) => void;
 }) {
   const { pending } = useFormStatus();
   return (
-    <ul className="checklist">
+    <ul className={grid ? "checklist grid" : "checklist"}>
       {options.map((o) => {
         const on = picked.includes(o.id);
         const blocked = !on && full;
@@ -118,7 +137,7 @@ function List({
               <span className="box" aria-hidden="true">{on ? "[X]" : "[ ]"}</span>
               <span>
                 {o.title}
-                {o.sub && <span className="sub">{o.sub}</span>}
+                {!grid && o.sub && <span className="sub">{o.sub}</span>}
                 {o.extra}
               </span>
             </label>

@@ -64,8 +64,8 @@ export function VoteForm({
     >
       {canOverride && (
         <label className="check">
-          <input type="checkbox" name="override" defaultChecked={overriding} /> Use my one override this adventure: my
-          choice wins no matter how the others vote.
+          <input type="checkbox" name="override" defaultChecked={overriding} /> Use my one override: my pick wins
+          whatever the others vote.
         </label>
       )}
     </Pick>

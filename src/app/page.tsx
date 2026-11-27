@@ -9,7 +9,7 @@ export default async function Home() {
   const supabase = await supabaseServer();
   if (!supabase) {
     return (
-      <Screen title="Setup needed">
+      <Screen title="Setup needed" menu={false}>
         <p>The game is deployed but not connected to its database yet.</p>
         <p className="dim">Add the Supabase settings in Vercel, then redeploy.</p>
       </Screen>
@@ -18,7 +18,7 @@ export default async function Home() {
   const { data } = await supabase.auth.getUser();
   if (!data.user) {
     return (
-      <Screen title="Dungeon Party" status="v0.1">
+      <Screen title="Dungeon Party" status="v0.1" menu={false}>
         <p>A tavern. Rain on the shutters. Somewhere in the back, a group of friends is plotting something foolish.</p>
         <p className="dim">Up to four players. One move every couple of days. No dungeon master: the game runs itself.</p>
         <Choices>
@@ -39,7 +39,7 @@ export default async function Home() {
     <Screen title="The Tavern" status={profile?.display_name ?? ""}>
       <p>Welcome back, {profile?.display_name ?? "adventurer"}. What will you do?</p>
 
-      <h2>Your characters</h2>
+      <h2 id="characters">Your characters</h2>
       {chars && chars.length > 0 ? (
         <Choices>
           {chars.map((c) => (
@@ -57,7 +57,7 @@ export default async function Home() {
         <p className="dim">None yet.</p>
       )}
 
-      <h2>Your parties</h2>
+      <h2 id="parties">Your parties</h2>
       {parties && parties.length > 0 ? (
         <Choices>
           {parties.map((p) => (

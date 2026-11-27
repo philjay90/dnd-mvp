@@ -15,7 +15,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); }
 body {
   color: var(--text);
   font-family: var(--font-crt), "Courier New", monospace;
-  font-size: 22px;
+  font-size: 20px;
   line-height: 1.15;
   -webkit-font-smoothing: none;
 }
@@ -25,15 +25,15 @@ body {
   min-height: 100dvh;
   display: flex;
   justify-content: center;
-  padding: 10px;
+  padding: 6px;
 }
 .monitor {
   position: relative;
   width: 100%;
   max-width: 480px;
   background: var(--screen);
-  border-radius: 18px;
-  overflow: hidden;
+  border-radius: 14px;
+  overflow: clip;
   box-shadow: 0 0 0 3px #1a1a1a, 0 0 40px rgba(242, 193, 78, 0.08), inset 0 0 80px rgba(0, 0, 0, 0.9);
   text-shadow: 0 0 2px rgba(232, 226, 200, 0.55), 0 0 8px rgba(232, 226, 200, 0.15);
   display: flex;
@@ -63,17 +63,22 @@ body {
   @keyframes flicker { 0%, 96%, 100% { opacity: 0; } 97% { opacity: 1; } }
 }
 
-.banner { background: #000; line-height: 0; border-bottom: 3px solid #000; }
+.banner { background: #000; line-height: 0; border-bottom: 3px solid #000; text-align: center; }
+/* Full scene on adventure screens, but never more than ~a third of the phone. */
+.banner.full img { width: 100%; max-height: 32dvh; object-fit: contain; }
+/* Menu screens: a short strip from the middle of the picture. */
+.banner.slim img { width: 100%; aspect-ratio: 192 / 56; object-fit: cover; }
 .banner img {
-  width: 100%;
   height: auto;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   filter: saturate(1.1) contrast(1.05);
 }
 .titlebar {
+  position: relative;
+  z-index: 10;
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: 8px;
   background: var(--bar);
   color: var(--accent);
@@ -83,16 +88,45 @@ body {
   border-top: 2px solid #4c4a8a;
   border-bottom: 2px solid #14133a;
 }
-.panel { padding: 12px 14px 20px; flex: 1; }
-.panel p { margin: 0 0 12px; }
-.panel h2 { font-size: 1em; color: var(--accent); margin: 16px 0 6px; text-transform: uppercase; font-weight: normal; }
+.t-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t-status { white-space: nowrap; }
+
+/* Global menu: a boxed window that drops over the screen. */
+.gmenu { position: relative; }
+.gmenu summary {
+  list-style: none; cursor: pointer; padding: 2px 8px; margin-right: -6px;
+  border: 2px solid var(--accent); border-radius: 3px; color: var(--accent);
+}
+.gmenu summary::-webkit-details-marker { display: none; }
+.gmenu[open] summary { background: var(--accent); color: var(--bar); text-shadow: none; }
+.gmenu-box {
+  position: absolute; right: -6px; top: calc(100% + 6px); z-index: 20;
+  min-width: 190px; padding: 6px;
+  background: var(--screen); border: 3px double var(--text); border-radius: 4px;
+  box-shadow: 0 6px 0 rgba(0,0,0,0.6);
+  text-transform: none; letter-spacing: 0;
+}
+.gmenu-box a, .gmenu-box button {
+  display: block; width: 100%; text-align: left; font: inherit; color: var(--text); text-shadow: inherit;
+  background: none; border: 0; padding: 6px 8px 6px 22px; min-height: 40px; text-decoration: none; cursor: pointer; position: relative;
+}
+.gmenu-box a:hover, .gmenu-box a:focus-visible, .gmenu-box button:hover, .gmenu-box button:focus-visible { outline: none; }
+.gmenu-box a:hover::before, .gmenu-box a:focus-visible::before,
+.gmenu-box button:hover::before, .gmenu-box button:focus-visible::before { content: "\25B6"; position: absolute; left: 4px; color: var(--accent); }
+.gmenu-box form { margin: 4px 0 0; border-top: 2px solid var(--line); padding-top: 4px; }
+
+/* The text box: a framed window under the picture. */
+.panel { padding: 8px 10px 12px; flex: 1; margin: 6px; border: 3px double var(--line); border-radius: 4px; }
+.panel p { margin: 0 0 8px; }
+.panel h2 { font-size: 1em; color: var(--accent); margin: 10px 0 4px; text-transform: uppercase; font-weight: normal; }
+.panel > h2:first-child, .panel > p:first-child { margin-top: 0; }
 .dim { color: var(--dim); }
 .error { color: var(--danger); }
 .ok { color: var(--ok); }
 
 /* --- Choices: big tap targets, numbered like an old menu --------------- */
-.choices { list-style: none; padding: 0; margin: 12px 0; counter-reset: c; }
-.choices > li { counter-increment: c; margin: 0 0 6px; }
+.choices { list-style: none; padding: 0; margin: 6px 0; counter-reset: c; }
+.choices > li { counter-increment: c; margin: 0 0 4px; }
 .choices li a, .choices li button, .choice {
   display: flex;
   gap: 10px;
@@ -104,8 +138,8 @@ body {
   background: transparent;
   border: 2px solid var(--line);
   border-radius: 4px;
-  padding: 8px 10px;
-  min-height: 48px;
+  padding: 5px 8px;
+  min-height: 44px;
   align-items: center;
   text-decoration: none;
   cursor: pointer;
@@ -125,7 +159,7 @@ body {
 .choices li button[aria-pressed="true"] { border-color: var(--accent); background: rgba(242, 193, 78, 0.14); }
 
 /* --- Forms ---------------------------------------------------------------- */
-label { display: block; margin: 10px 0 4px; color: var(--dim); }
+label { display: block; margin: 6px 0 3px; color: var(--dim); }
 input[type="text"], input[type="email"], input[type="password"], textarea {
   width: 100%;
   font: inherit;
@@ -133,8 +167,8 @@ input[type="text"], input[type="email"], input[type="password"], textarea {
   background: #000;
   border: 2px solid var(--line);
   border-radius: 4px;
-  padding: 8px 10px;
-  min-height: 48px;
+  padding: 6px 8px;
+  min-height: 44px;
 }
 input:focus { border-color: var(--accent); outline: none; }
 .btn {
@@ -144,9 +178,9 @@ input:focus { border-color: var(--accent); outline: none; }
   background: var(--accent);
   border: 0;
   border-radius: 4px;
-  padding: 10px 16px;
-  min-height: 48px;
-  margin-top: 14px;
+  padding: 8px 14px;
+  min-height: 44px;
+  margin-top: 8px;
   cursor: pointer;
   text-decoration: none;
   text-shadow: none;
@@ -164,7 +198,7 @@ input:focus { border-color: var(--accent); outline: none; }
 .kv span:nth-child(even) { text-align: right; }
 .feature { margin: 0 0 8px; }
 .feature b { color: var(--accent); font-weight: normal; }
-.code { font-size: 1.8em; letter-spacing: 6px; color: var(--accent); }
+.code { font-size: 1.4em; letter-spacing: 4px; color: var(--accent); }
 .check { display: flex; gap: 10px; align-items: flex-start; color: var(--dim); }
 .check input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--accent); flex: none; }
 
@@ -194,11 +228,18 @@ button:disabled { cursor: progress; }
 .result-bad { color: var(--danger); }
 
 /* --- Pick lists: tick a box, then confirm below (used for every choice) --- */
-.checklist { list-style: none; padding: 0; margin: 12px 0; }
-.checklist > li { margin: 0 0 6px; }
+.checklist { list-style: none; padding: 0; margin: 6px 0; }
+.checklist > li { margin: 0 0 4px; }
+/* Two columns of short names; the ticked one is described in the box below. */
+.checklist.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.checklist.grid > li { margin: 0; }
+.checklist.grid .check-row { gap: 6px; padding: 4px 6px; }
+.checklist.grid .check-row .box { min-width: 1.8em; }
+.descbox { border: 2px solid var(--line); border-radius: 4px; padding: 6px 8px; margin: 4px 0 6px; min-height: 3.6em; color: var(--dim); }
+.descbox b { color: var(--text); font-weight: normal; }
 .check-row {
   display: flex; gap: 10px; align-items: center;
-  margin: 0; min-height: 48px; padding: 8px 10px;
+  margin: 0; min-height: 44px; padding: 5px 8px;
   color: var(--text);
   border: 2px solid var(--line); border-radius: 4px; cursor: pointer;
 }
@@ -208,9 +249,9 @@ button:disabled { cursor: progress; }
 .check-row.on { border-color: var(--accent); background: rgba(242, 193, 78, 0.14); }
 .check-row.blocked { opacity: 0.45; cursor: not-allowed; }
 .check-row:has(input:focus-visible) { outline: 2px solid var(--accent); }
-.sticky-confirm { position: sticky; bottom: 8px; margin-top: 10px; }
+.sticky-confirm { position: sticky; bottom: 6px; margin-top: 6px; z-index: 4; }
 .sticky-confirm button {
-  width: 100%; min-height: 48px; font: inherit; cursor: pointer;
+  width: 100%; min-height: 44px; font: inherit; cursor: pointer;
   color: var(--bg, #000); background: var(--accent); border: 2px solid var(--accent); border-radius: 4px;
 }
 .sticky-confirm button:disabled { cursor: default; color: var(--dim); background: var(--bg); border-color: var(--line); }
@@ -221,3 +262,20 @@ button:disabled { cursor: progress; }
 .check-row .meta { display: block; font-size: 0.85em; margin-top: 2px; }
 .check-row .voters { display: block; font-size: 0.85em; margin-top: 2px; color: var(--accent); }
 .checklist + .check, .checklist ~ .check { margin: 8px 0; }
+
+/* Collapsible sections keep menu screens to one phone screen. */
+details.section { margin: 6px 0; }
+details.section > summary { cursor: pointer; color: var(--accent); list-style: none; padding: 6px 0; min-height: 36px; }
+details.section > summary::-webkit-details-marker { display: none; }
+details.section > summary::before { content: "\25B6  "; font-size: 0.8em; }
+details.section[open] > summary::before { content: "\25BC  "; }
+.line { margin: 0 0 4px; }
+
+/* Party status strip on adventure screens. */
+.pstatus { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; margin: 4px 0 8px; font-size: 0.9em; }
+.pcell { display: flex; flex-direction: column; min-width: 0; }
+.pcell > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hpbar { display: block; height: 5px; background: #222; border: 1px solid var(--line); margin: 1px 0; }
+.hpbar > span { display: block; height: 100%; background: var(--ok); }
+.hpbar > span.mid { background: var(--accent); }
+.hpbar > span.low { background: var(--danger); }

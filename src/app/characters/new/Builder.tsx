@@ -33,9 +33,10 @@ export function Builder() {
       <>
         <p>Build your own hero, or grab a ready-made one and go.</p>
         <Pick
+          layout="grid"
           options={[
-            { id: "own", title: "Build my own", sub: "Choose species, class and background step by step." },
-            ...PREMADES.map((p) => ({ id: p.name, title: `Quick pick: ${p.name}`, sub: p.tagline })),
+            { id: "own", title: "Build my own", sub: "Choose species, class and background, step by step." },
+            ...PREMADES.map((p) => ({ id: p.name, title: p.name, sub: `Ready-made hero. ${p.tagline}` })),
           ]}
           confirm="Next"
           onConfirm={([id]) => {
@@ -57,6 +58,7 @@ export function Builder() {
       <>
         <p>Step 1 of 4. What are you?</p>
         <Pick
+          layout="grid"
           options={SPECIES.map((s) => ({ id: s.id, title: s.name, sub: s.blurb }))}
           initial={c.speciesId ? [c.speciesId] : []}
           confirm="Next"
@@ -75,6 +77,7 @@ export function Builder() {
       <>
         <p>Step 1 of 4. Choose your {species.variantLabel?.toLowerCase()}.</p>
         <Pick
+          layout="grid"
           options={species.variants.map((v) => ({ id: v.id, title: v.name, sub: v.note }))}
           initial={c.variantId ? [c.variantId] : []}
           confirm="Next"
@@ -90,6 +93,7 @@ export function Builder() {
       <>
         <p>Step 2 of 4. How do you fight?</p>
         <Pick
+          layout="grid"
           options={CLASSES.map((k) => ({ id: k.id, title: k.name, sub: k.blurb, className: `only-${k.id}` }))}
           initial={c.classId ? [c.classId] : []}
           confirm="Next"
@@ -105,6 +109,7 @@ export function Builder() {
       <>
         <p>Step 3 of 4. What did you do before adventuring?</p>
         <Pick
+          layout="grid"
           options={BACKGROUNDS.map((b) => ({ id: b.id, title: b.name, sub: b.blurb }))}
           initial={c.backgroundId ? [c.backgroundId] : []}
           confirm="Next"

@@ -64,78 +64,43 @@ export default async function PartyPage({
   const seats = (members?.length ?? 0) + companions.length;
   const available = COMPANIONS.filter((c) => !companions.some((x) => x.id === c.id));
 
+  const past = adventures?.filter((a) => a.status === "finished") ?? [];
+  const companionPick = seats < 4 && available.length > 0 && (
+    <Pick
+      multiple
+      layout="grid"
+      max={4 - seats}
+      name="companion"
+      action={addCompanions.bind(null, party.id)}
+      confirm="Add {n} companion{s}"
+      empty="Tick companions to add"
+      pendingText="Adding..."
+      note="That fills every empty seat. Untick one to swap."
+      options={available.map((c) => {
+        const s = buildCharacter(c.choices);
+        return { id: c.id, title: s.name, sub: `${s.species.name} ${s.className}. ${c.bio} ${PERSONALITY_TEXT[c.personality]}` };
+      })}
+    />
+  );
+  const characterPick =
+    myChars && myChars.length > 0 ? (
+      <Pick
+        name="character"
+        action={chooseCharacterFrom.bind(null, party.id)}
+        initial={me?.character_id ? [me.character_id] : []}
+        confirm="Bring this character"
+        empty="Tick a character"
+        options={myChars.map((c) => ({ id: c.id, title: c.name }))}
+      />
+    ) : (
+      <p><Link className="link" href="/characters/new">Create a character first</Link></p>
+    );
+
   return (
     <Screen art="/art/tavern.png" title={party.name} status={`${seats}/4`}>
-      <p>Invite friends with this code:</p>
-      <p className="code">{party.invite_code}</p>
-      <p className="dim">They sign up, choose &quot;Join a friend&apos;s party&quot;, and type it in.</p>
-
-      <h2>Around the table</h2>
-      {members?.map((m) => {
-        const prof = one(m.profiles) as { display_name: string } | null;
-        const ch = one(m.characters) as { name: string; choices: CharacterChoices } | null;
-        let desc = "No character chosen yet";
-        if (ch) {
-          const s = buildCharacter(ch.choices);
-          desc = `${s.name}, ${s.species.name} ${s.className} (HP ${s.maxHp}, AC ${s.ac})`;
-        }
-        return (
-          <p className="feature" key={m.user_id}>
-            <b>{prof?.display_name ?? "?"}</b>: {m.character_id && ch ? <Link className="link" href={`/characters/${m.character_id}`}>{desc}</Link> : <span className="dim">{desc}</span>}
-          </p>
-        );
-      })}
-
-      {companions.map((c) => {
-        const s = buildCharacter(c.choices);
-        return (
-          <div className="feature" key={c.id}>
-            <b>{s.name}</b> <span className="dim">(AI companion)</span>: {s.species.name} {s.className} (HP {s.maxHp}, AC {s.ac}).{" "}
-            <span className="dim">{PERSONALITY_TEXT[c.personality]}</span>{" "}
-            <form action={dismissCompanion.bind(null, party.id, c.id)} style={{ display: "inline" }}>
-              <SubmitButton className="linkbtn" pendingText="...">Dismiss</SubmitButton>
-            </form>
-          </div>
-        );
-      })}
-
-      {seats < 4 && available.length > 0 && (
-        <>
-          <h2>Fill a seat with an AI companion</h2>
-          <p className="dim">{4 - seats} empty seat{4 - seats === 1 ? "" : "s"}. Companions play by their personality and step aside if a friend joins.</p>
-          <Pick
-            multiple
-            max={4 - seats}
-            name="companion"
-            action={addCompanions.bind(null, party.id)}
-            confirm="Add {n} companion{s}"
-            empty="Tick companions to add"
-            pendingText="Adding..."
-            note="That fills every empty seat. Untick one to swap."
-            options={available.map((c) => {
-              const s = buildCharacter(c.choices);
-              return { id: c.id, title: `${s.name}, ${s.species.name} ${s.className}`, sub: c.bio };
-            })}
-          />
-        </>
-      )}
-
-      <h2>Bring a character</h2>
-      {myChars && myChars.length > 0 ? (
-        <Pick
-          name="character"
-          action={chooseCharacterFrom.bind(null, party.id)}
-          initial={me?.character_id ? [me.character_id] : []}
-          confirm="Bring this character"
-          empty="Tick a character"
-          options={myChars.map((c) => ({
-            id: c.id,
-            title: `${c.name}${me?.character_id === c.id ? " (at the table now)" : ""}`,
-          }))}
-        />
-      ) : (
-        <p><Link className="link" href="/characters/new">Create a character first</Link></p>
-      )}
+      <p className="line">
+        Invite code: <span className="code">{party.invite_code}</span>
+      </p>
 
       <h2>The adventure</h2>
       {e && <p className="error" role="alert">{e === "characters" ? "Everyone needs to bring a character first." : e}</p>}
@@ -145,60 +110,116 @@ export default async function PartyPage({
         </Choices>
       ) : allReady ? (
         <>
-        {draftBusy && (
-          <>
-            <meta httpEquiv="refresh" content="15" />
-            <p className="ok">
-              {draft!.status === "painting"
-                ? `Painting the scenes for "${draft!.title}"...`
-                : "The storyteller is writing your adventure. This takes a few minutes; this page refreshes itself."}
-            </p>
-          </>
-        )}
-        {(draft?.status === "failed" || (draft && !draftBusy && ["queued", "writing", "painting"].includes(draft.status))) && (
-          <p className="error">The last attempt to write an adventure failed{draft.error ? `: ${draft.error}` : "."} You can try again.</p>
-        )}
-        {!draftBusy && (
-          <form action={requestAdventure.bind(null, party.id)}>
-            <label htmlFor="premise">Want a brand-new adventure? Give the AI an idea, or leave it blank to be surprised.</label>
-            <textarea id="premise" name="premise" maxLength={400} rows={3} placeholder="e.g. a heist in a floating wizard market" />
-            <SubmitButton className="btn" pendingText="Sending to the storyteller...">Write us a new adventure</SubmitButton>
-          </form>
-        )}
-        <h2>{draft?.status === "ready" ? "Choose your adventure" : "Or play a ready-made one"}</h2>
-        <Pick
-          name="adventure"
-          action={beginChosen.bind(null, party.id)}
-          initial={draft?.status === "ready" ? [`draft:${draft.id}`] : []}
-          confirm="Begin the adventure"
-          empty="Tick an adventure"
-          options={[
-            ...(draft?.status === "ready"
-              ? [{ id: `draft:${draft.id}`, title: draft.title, sub: `${draft.blurb} (new, written by AI)` }]
-              : []),
-            ...MODULES.map((m) => ({ id: `module:${m.id}`, title: m.title, sub: m.blurb })),
-          ]}
-        />
+          {draftBusy && (
+            <>
+              <meta httpEquiv="refresh" content="15" />
+              <p className="ok">
+                {draft!.status === "painting"
+                  ? `Painting the scenes for "${draft!.title}"...`
+                  : "The storyteller is writing your adventure. This takes a few minutes; this page refreshes itself."}
+              </p>
+            </>
+          )}
+          {(draft?.status === "failed" || (draft && !draftBusy && ["queued", "writing", "painting"].includes(draft.status))) && (
+            <p className="error">The last attempt to write an adventure failed{draft.error ? `: ${draft.error}` : "."} You can try again.</p>
+          )}
+          <Pick
+            name="adventure"
+            action={beginChosen.bind(null, party.id)}
+            initial={draft?.status === "ready" ? [`draft:${draft.id}`] : []}
+            confirm="Begin the adventure"
+            empty="Tick an adventure"
+            options={[
+              ...(draft?.status === "ready"
+                ? [{ id: `draft:${draft.id}`, title: draft.title, sub: `${draft.blurb} (new, written by AI)` }]
+                : []),
+              ...MODULES.map((m) => ({ id: `module:${m.id}`, title: m.title, sub: m.blurb })),
+            ]}
+          />
+          {!draftBusy && (
+            <details className="section">
+              <summary>Ask the AI to write a new adventure</summary>
+              <form action={requestAdventure.bind(null, party.id)}>
+                <label htmlFor="premise">Give it an idea, or leave blank to be surprised.</label>
+                <textarea id="premise" name="premise" maxLength={400} rows={2} placeholder="e.g. a heist in a floating wizard market" />
+                <SubmitButton className="btn" pendingText="Sending to the storyteller...">Write us a new adventure</SubmitButton>
+              </form>
+            </details>
+          )}
         </>
       ) : (
         <p className="dim">Once everyone at the table has brought a character, you can begin.</p>
       )}
-      {adventures?.filter((a) => a.status === "finished").map((a) => (
-        <p className="dim" key={a.id}>
-          <Link className="link" href={`/adventures/${a.id}`}>Past: {a.title ?? "Adventure"}</Link>{" "}
-          ({(a.state as { ending?: string }).ending ?? "ended"})
-        </p>
-      ))}
 
-      <div className="row">
-        <Link className="btn" href="/">Back to the tavern</Link>
-        <details>
-          <summary className="link">Leave party</summary>
-          <form action={leaveParty.bind(null, party.id)}>
-            <SubmitButton className="linkbtn" pendingText="...">Yes, leave {party.name}</SubmitButton>
-          </form>
+      <h2>At the table</h2>
+      {members?.map((m) => {
+        const prof = one(m.profiles) as { display_name: string } | null;
+        const ch = one(m.characters) as { name: string; choices: CharacterChoices } | null;
+        const s = ch ? buildCharacter(ch.choices) : null;
+        return (
+          <p className="line" key={m.user_id}>
+            {prof?.display_name ?? "?"}:{" "}
+            {m.character_id && s ? (
+              <Link className={`link cls-${s.classId}`} href={`/characters/${m.character_id}`}>
+                {s.name}, {s.species.name} {s.className}
+              </Link>
+            ) : (
+              <span className="dim">no character yet</span>
+            )}
+          </p>
+        );
+      })}
+      {companions.map((c) => {
+        const s = buildCharacter(c.choices);
+        return (
+          <div className="line" key={c.id}>
+            <span className="dim">AI:</span> <span className={`cls-${s.classId}`}>{s.name}, {s.species.name} {s.className}</span>{" "}
+            <form action={dismissCompanion.bind(null, party.id, c.id)} style={{ display: "inline" }}>
+              <SubmitButton className="linkbtn" pendingText="...">dismiss</SubmitButton>
+            </form>
+          </div>
+        );
+      })}
+      {seats < 4 && <p className="line dim">{4 - seats} empty seat{4 - seats === 1 ? "" : "s"}. Share the invite code, or add AI companions.</p>}
+
+      {me?.character_id ? (
+        <details className="section">
+          <summary>Change your character</summary>
+          {characterPick}
         </details>
-      </div>
+      ) : (
+        <>
+          <h2>Bring a character</h2>
+          {characterPick}
+        </>
+      )}
+
+      {companionPick && (
+        <details className="section" open={seats === (members?.length ?? 0) && seats === 1}>
+          <summary>Add AI companions</summary>
+          <p className="dim line">They play by their personality and step aside if a friend joins.</p>
+          {companionPick}
+        </details>
+      )}
+
+      {past.length > 0 && (
+        <details className="section">
+          <summary>Past adventures ({past.length})</summary>
+          {past.map((a) => (
+            <p className="line" key={a.id}>
+              <Link className="link" href={`/adventures/${a.id}`}>{a.title ?? "Adventure"}</Link>{" "}
+              <span className="dim">({(a.state as { ending?: string }).ending ?? "ended"})</span>
+            </p>
+          ))}
+        </details>
+      )}
+
+      <details className="section">
+        <summary>Leave this party</summary>
+        <form action={leaveParty.bind(null, party.id)}>
+          <SubmitButton className="linkbtn" pendingText="...">Yes, leave {party.name}</SubmitButton>
+        </form>
+      </details>
     </Screen>
   );
 }
