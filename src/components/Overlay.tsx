@@ -97,7 +97,7 @@ function FinalButton({ label }: { label: string }) {
   );
 }
 
-/** A d20 that tumbles for a moment, then lands on the real roll. */
+/** The number flickers through random values for a moment, then lands on the real roll. */
 function DiceRoll({ step }: { step: DiceStep }) {
   const [rolling, setRolling] = useState(true);
   // Start on the real numbers so server and browser render the same thing.
@@ -127,7 +127,9 @@ function DiceRoll({ step }: { step: DiceStep }) {
           const cls = rolling ? "rolling" : r.roll === 20 ? "crit" : r.roll === 1 ? "fumble" : "";
           return (
             <div key={k} className={`die ${cls}`}>
-              <D20 value={shown} />
+              <span className="roll-num" aria-label={rolling ? "rolling" : `rolled ${r.roll}`}>
+                {shown}
+              </span>
               <span className="who">{r.name}</span>
               <span className="sum">
                 {rolling ? "..." : `${r.roll} ${r.bonus >= 0 ? "+" : "−"} ${Math.abs(r.bonus)} = ${r.total}`}
@@ -140,25 +142,5 @@ function DiceRoll({ step }: { step: DiceStep }) {
         {rolling ? `Needs ${step.dc}` : step.success ? `SUCCESS (needed ${step.dc})` : `FAILURE (needed ${step.dc})`}
       </div>
     </>
-  );
-}
-
-/** A flat, pixel-ish twenty-sided die face. */
-function D20({ value }: { value: number }) {
-  // Outer hexagon and inner triangle, like the classic d20 silhouette.
-  const hex = "50,2 93,26 93,74 50,98 7,74 7,26";
-  const tri = "50,22 78,68 22,68";
-  return (
-    <svg viewBox="0 0 100 100" aria-label={`rolled ${value}`}>
-      <polygon className="face" points={hex} />
-      <polygon className="facet" points={tri} />
-      <line className="facet" x1="50" y1="2" x2="50" y2="22" />
-      <line className="facet" x1="93" y1="26" x2="78" y2="68" />
-      <line className="facet" x1="7" y1="26" x2="22" y2="68" />
-      <line className="facet" x1="93" y1="74" x2="78" y2="68" />
-      <line className="facet" x1="7" y1="74" x2="22" y2="68" />
-      <line className="facet" x1="50" y1="98" x2="50" y2="68" />
-      <text x="50" y="52">{value}</text>
-    </svg>
   );
 }

@@ -311,15 +311,14 @@ details.section[open] > summary::before { content: "\25BC  "; }
 /* Dice */
 .dice-stage { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 6px; }
 .die { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.die svg { width: 84px; height: 84px; overflow: visible; }
-.dice-stage.many .die svg { width: 60px; height: 60px; }
-.die .face { fill: #1b1a3a; stroke: var(--accent); stroke-width: 3; }
-.die .facet { fill: none; stroke: rgba(242, 193, 78, 0.45); stroke-width: 1.5; }
-.die text { fill: var(--text); font-family: var(--font-crt), monospace; font-size: 30px; text-anchor: middle; dominant-baseline: central; }
-.die.crit .face { stroke: var(--ok); } .die.fumble .face { stroke: var(--danger); }
-.die.rolling svg { animation: tumble 0.25s steps(4) infinite; }
-@keyframes tumble { 0% { transform: rotate(0); } 50% { transform: rotate(14deg) translateY(-4px); } 100% { transform: rotate(-10deg); } }
-@media (prefers-reduced-motion: reduce) { .die.rolling svg { animation: none; } }
+.roll-num {
+  display: block; min-width: 2.2em; text-align: center; line-height: 1;
+  font-size: 3.4em; color: var(--accent); padding: 4px 0;
+  text-shadow: 0 0 6px rgba(242, 193, 78, 0.6);
+}
+.dice-stage.many .roll-num { font-size: 2.4em; }
+.die.rolling .roll-num { color: var(--text); }
+.die.crit .roll-num { color: var(--ok); } .die.fumble .roll-num { color: var(--danger); }
 .die .who { font-size: 0.85em; color: var(--dim); }
 .die .sum { font-size: 0.9em; }
 .verdict { text-align: center; font-size: 1.4em; letter-spacing: 2px; padding: 2px 0 4px; }
