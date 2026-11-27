@@ -38,10 +38,14 @@ export async function leaveParty(partyId: string) {
   redirect("/");
 }
 
-export async function addCompanion(partyId: string, companionId: string) {
+/** Add every ticked companion. The database stops at 4 seats, so extras are ignored. */
+export async function addCompanions(partyId: string, form: FormData) {
   const { supabase } = await requireUser();
-  if (!getCompanion(companionId)) redirect(`/parties/${partyId}`);
-  await supabase.rpc("add_companion", { p: partyId, cid: companionId });
+  const ids = [...new Set(form.getAll("companion").map(String))].filter((id) => getCompanion(id)).slice(0, 4);
+  for (const cid of ids) {
+    const { error } = await supabase.rpc("add_companion", { p: partyId, cid });
+    if (error) break; // party full or not a member: stop quietly
+  }
   redirect(`/parties/${partyId}`);
 }
 

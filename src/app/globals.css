@@ -192,3 +192,24 @@ button:disabled { cursor: progress; }
 .panel-box { border: 2px solid var(--line); border-radius: 4px; padding: 8px 10px; margin: 10px 0; }
 .result-ok { color: var(--ok); }
 .result-bad { color: var(--danger); }
+
+/* --- Checkbox list (companion picker): tick, then confirm ---------------- */
+.checklist { list-style: none; padding: 0; margin: 12px 0; }
+.checklist > li { margin: 0 0 6px; }
+.check-row {
+  display: flex; gap: 10px; align-items: center;
+  margin: 0; min-height: 48px; padding: 8px 10px;
+  color: var(--text);
+  border: 2px solid var(--line); border-radius: 4px; cursor: pointer;
+}
+.check-row input { position: absolute; opacity: 0; pointer-events: none; }
+.check-row .box { color: var(--accent); min-width: 2.2em; }
+.check-row .sub { display: block; color: var(--dim); font-size: 0.85em; }
+.check-row.on { border-color: var(--accent); background: rgba(242, 193, 78, 0.14); }
+.check-row.blocked { opacity: 0.45; cursor: not-allowed; }
+.check-row:has(input:focus-visible) { outline: 2px solid var(--accent); }
+.sticky-confirm { position: sticky; bottom: 8px; margin-top: 10px; }
+.sticky-confirm button {
+  width: 100%; min-height: 48px; font: inherit; cursor: pointer;
+  color: var(--bg, #000); background: var(--accent); border: 2px solid var(--accent); border-radius: 4px;
+}

@@ -7,7 +7,8 @@ import { requireUser } from "@/lib/auth";
 import { COMPANIONS, getCompanion, PERSONALITY_TEXT } from "@/engine/companions";
 import { beginAdventure, beginDraft, requestAdventure } from "../../adventures/actions";
 import { MODULES } from "@/engine/modules/drowned-bell";
-import { addCompanion, chooseCharacter, dismissCompanion, leaveParty } from "../actions";
+import { CompanionPicker } from "./CompanionPicker";
+import { addCompanions, chooseCharacter, dismissCompanion, leaveParty } from "../actions";
 
 export const dynamic = "force-dynamic";
 // Writing an AI adventure runs in the background after the page responds.
@@ -102,23 +103,14 @@ export default async function PartyPage({
         <>
           <h2>Fill a seat with an AI companion</h2>
           <p className="dim">{4 - seats} empty seat{4 - seats === 1 ? "" : "s"}. Companions play by their personality and step aside if a friend joins.</p>
-          <Choices>
-            {available.map((c) => {
+          <CompanionPicker
+            freeSeats={4 - seats}
+            action={addCompanions.bind(null, party.id)}
+            options={available.map((c) => {
               const s = buildCharacter(c.choices);
-              return (
-                <li key={c.id}>
-                  <form action={addCompanion.bind(null, party.id, c.id)} style={{ display: "contents" }}>
-                    <SubmitButton pendingText="Working...">
-                      <span>
-                        {s.name}, {s.species.name} {s.className}
-                        <span className="sub">{c.bio}</span>
-                      </span>
-                    </SubmitButton>
-                  </form>
-                </li>
-              );
+              return { id: c.id, title: `${s.name}, ${s.species.name} ${s.className}`, bio: c.bio };
             })}
-          </Choices>
+          />
         </>
       )}
 
