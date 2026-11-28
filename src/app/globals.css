@@ -471,6 +471,7 @@ body::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: 
 .tabs .tab {
   flex: 1; text-align: center; padding: 8px 4px; min-height: 40px; box-sizing: border-box;
   border: 2px solid var(--line); border-radius: 4px; color: var(--text); text-decoration: none;
+  font: inherit; background: transparent; margin: 0; width: auto; cursor: pointer;
 }
 .tabs .tab.on { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; }
 .done-list { list-style: none; padding: 0; margin: 4px 0 8px; }

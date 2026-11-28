@@ -18,7 +18,8 @@ import { BACKGROUNDS } from "@/engine/srd/backgrounds";
 import { signed, type Ability, type SkillId } from "@/engine/srd/core";
 import { act, castVote, closeAct, markSeen } from "../actions";
 import type { ActionLog } from "@/engine/explore";
-import { JournalBody, KitPanel, ProbePanel, TabBar, tabsFor, type Tab } from "./Explore";
+import { JournalBody, KitPanel, ProbePanel, tabsFor, type Tab } from "./Explore";
+import { Tabs } from "./Tabs";
 import { sceneMusic } from "@/engine/music";
 import { VoteForm, type ChoiceView } from "./VoteForm";
 
@@ -123,7 +124,7 @@ export default async function AdventurePage({
 
   const tabs = finished ? [] : tabsFor(scene, adv.module, adv.state);
   const tab: Tab = tabs.some((t) => t.id === tabParam) ? (tabParam as Tab) : "decide";
-  const doAct = act.bind(null, adv.id, tab);
+  const actIn = (t: Tab) => act.bind(null, adv.id, t);
   // The result of a Look/Talk/Kit action this player just took.
   const { data: actRow } = actParam
     ? await supabase.from("adventure_actions").select("log, seat_id").eq("id", Number(actParam)).eq("adventure_id", id).maybeSingle()
@@ -204,12 +205,14 @@ export default async function AdventurePage({
       ) : (
         <>
           {errorMsg && <p className="error">{errorMsg}</p>}
-          <TabBar tabs={tabs} current={tab} base={`/adventures/${id}`} />
-          {tab === "look" || tab === "talk" ? (
-            <ProbePanel kind={tab} scene={scene} state={adv.state} seats={seats} me={mySeat} action={doAct} />
-          ) : tab === "kit" ? (
-            <KitPanel module={adv.module} state={adv.state} me={mySeat} action={doAct} />
-          ) : !canVote ? (
+          <Tabs
+            tabs={tabs}
+            initial={tab}
+            panels={{
+              look: <ProbePanel kind="look" scene={scene} state={adv.state} seats={seats} me={mySeat} action={actIn("look")} />,
+              talk: <ProbePanel kind="talk" scene={scene} state={adv.state} seats={seats} me={mySeat} action={actIn("talk")} />,
+              kit: <KitPanel module={adv.module} state={adv.state} me={mySeat} action={actIn("kit")} />,
+              decide: !canVote ? (
             <p className="dim">{mySeat ? "You're knocked out. Your friends decide for now." : "You're watching this adventure."}</p>
           ) : myVote && change !== "1" ? (
             <div className="panel-box">
@@ -241,7 +244,9 @@ export default async function AdventurePage({
               overriding={!!myVote?.use_override}
             />
             </>
-          )}
+          ),
+            }}
+          />
           {!tutorial && (
             <p className="dim line">
               {fighting ? "The fight plays out" : "Turn ends"} when everyone has chosen, or {timeLeft(adv.deadline)}.{" "}
