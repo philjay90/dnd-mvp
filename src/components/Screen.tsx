@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { signOut } from "@/app/login/actions";
 import type { MusicTheme } from "@/engine/music";
 import { MusicCue, MusicVolume } from "./Music";
+import { HeadHeight } from "./HeadHeight";
 
 /**
  * The one screen layout used everywhere: pixel-art banner on top, a title bar
@@ -50,6 +51,8 @@ export function Screen({
     <main className="crt">
       {theme && <MusicCue theme={theme} />}
       <div className="monitor">
+        {/* The art and title bar stay pinned at the top; the text box scrolls underneath. */}
+        <div className="head">
         {artContent ? (
           <div className="banner">
             <div className="art-fill">{artContent}</div>
@@ -66,6 +69,8 @@ export function Screen({
           {status && <span className="t-status">{status}</span>}
           {menu && <GlobalMenu items={menuItems} />}
         </div>
+        </div>
+        <HeadHeight />
         <div className={`panel${overlay ? " panel-modal" : ""}`}>{overlay ?? children}</div>
       </div>
     </main>

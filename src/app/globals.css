@@ -420,7 +420,7 @@ details.section[open] > summary::before { content: "\25BC  "; }
 .foe-hp { text-align: right; color: var(--dim); white-space: nowrap; }
 .foe.down .foe-name { color: var(--dim); text-decoration: line-through; }
 .foe.target { background: rgba(255, 122, 92, 0.12); outline: 1px solid var(--danger); }
-.foe-pin { position: sticky; top: 0; z-index: 5; background: rgba(40, 40, 44, 0.98); margin: 0 -8px; padding: 4px 8px 2px; font-size: 0.9em; }
+.foe-pin { position: sticky; top: calc(var(--head-h, 0px) + env(safe-area-inset-top)); z-index: 5; background: rgba(40, 40, 44, 0.98); margin: 0 -8px; padding: 4px 8px 2px; font-size: 0.9em; }
 .foe-pin-label { display: block; color: var(--accent); font-size: 0.75em; text-transform: uppercase; }
 
 /* --- Main buttons and Back always sit at the bottom of the screen -------- */
@@ -449,3 +449,8 @@ details.section[open] > summary::before { content: "\25BC  "; }
 .hint-box { display: flex; gap: 10px; align-items: center; justify-content: space-between; border: 2px dashed var(--accent); border-radius: 4px; padding: 6px 8px; margin: 0 0 8px; font-size: 0.9em; }
 .hint-box b { color: var(--accent); font-weight: normal; }
 .hint-close { min-height: 40px; white-space: nowrap; }
+
+/* Art and title bar pinned at the top; the text box scrolls underneath. */
+.head { position: sticky; top: env(safe-area-inset-top); z-index: 12; background: var(--screen); padding-bottom: 0; }
+/* Cover the strip under the phone's status bar so text doesn't show through it. */
+body::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: env(safe-area-inset-top); background: var(--bg); z-index: 30; }
