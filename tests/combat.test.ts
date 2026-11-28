@@ -101,3 +101,31 @@ describe("fights", () => {
     expect(seen).toBe(true);
   });
 });
+
+describe("fight rolls for the playback", () => {
+  it("every recorded roll points at a line and adds up", async () => {
+    const { TUTORIAL } = await import("../src/engine/modules/tutorial");
+    const { newState, resolveTurn } = await import("../src/engine/adventure");
+    const { buildCharacter, PREMADES } = await import("../src/engine/character");
+    let seen = 0;
+    for (const pre of PREMADES) {
+      const seats = [{ id: "u:me", sheet: buildCharacter(pre) }];
+      for (let g = 0; g < 5; g++) {
+        let state = { ...newState(TUTORIAL, seats), sceneId: "fight" };
+        while (!state.finished && state.sceneId === "fight") {
+          const r = resolveTurn({ module: TUTORIAL, state, seats, votes: [{ seatId: "u:me", choiceId: "attack" }], seed: `r${pre.name}${g}${state.turn}` });
+          state = r.state;
+          const f = r.log.fight;
+          if (!f) break;
+          for (const [k, roll] of Object.entries(f.rolls ?? {})) {
+            expect(Number(k)).toBeLessThan(f.lines.length);
+            expect(roll.total).toBe(roll.roll + roll.bonus);
+            expect(f.lines[Number(k)]).toMatch(roll.who.split(" ")[0]);
+            seen++;
+          }
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(20);
+  });
+});

@@ -208,7 +208,7 @@ export interface TurnLog {
   text: string;
   hpChanges: { name: string; delta: number; knockedOut: boolean }[];
   /** Fight turns: the blow-by-blow, and how it stands. */
-  fight?: { lines: string[]; result: "ongoing" | "won" | "lost" | "fled"; enemies: { key?: string; name: string; hp: number; maxHp: number }[]; target?: string };
+  fight?: { lines: string[]; rolls?: Record<number, import("./combat").FightRoll>; result: "ongoing" | "won" | "lost" | "fled"; enemies: { key?: string; name: string; hp: number; maxHp: number }[]; target?: string };
 }
 
 export function newState(m: AdventureModule, seats: Seat[]): AdventureState {
@@ -464,7 +464,7 @@ function resolveFight(
     decidedBy: "plans",
     text: outcome?.text ?? "The fight goes on.",
     hpChanges: r.hpChanges,
-    fight: { lines: r.lines, result: r.result, enemies, target: fightAfter.target },
+    fight: { lines: r.lines, rolls: r.rolls, result: r.result, enemies, target: fightAfter.target },
   };
   if (outcome?.effects?.gold) state.gold = Math.max(0, state.gold + outcome.effects.gold);
   if (outcome?.effects?.setFlag && !state.flags.includes(outcome.effects.setFlag)) state.flags.push(outcome.effects.setFlag);

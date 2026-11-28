@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BottomBar } from "@/components/BottomBar";
 import { KeepAwake } from "@/components/KeepAwake";
+import { FightLog } from "@/components/FightLog";
 import { EnemyStatus } from "@/components/Foes";
 import { TUTORIAL_ID } from "@/engine/modules/tutorial";
 import { cookies } from "next/headers";
@@ -286,7 +287,6 @@ function resultSteps(log: TurnLog, seatById: Map<string, Seat>, module: Adventur
       title: log.fight.result === "ongoing" ? "The fight" : log.fight.result === "won" ? "Victory!" : log.fight.result === "fled" ? "Retreat!" : "Defeat",
       body: (
         <>
-          <EnemyStatus enemies={log.fight.enemies} target={log.fight.target} />
           <p className="line dim">
             Plans:{" "}
             {log.votes.map((v, k) => (
@@ -297,20 +297,17 @@ function resultSteps(log: TurnLog, seatById: Map<string, Seat>, module: Adventur
               </span>
             ))}
           </p>
-          <ul className="fightlog">
-            {log.fight.lines.map((l, k) => (
-              <li
-                key={k}
-                className={
-                  l.startsWith("Round ") ? "round" : /knocked out|is down/i.test(l) ? "ko" : /falls!|fight is won|back up|Healing|Cure/.test(l) ? "good" : undefined
-                }
-              >
-                {l}
-              </li>
-            ))}
-          </ul>
-          {log.fight.result !== "ongoing" && <p>{log.text}</p>}
-          {hp}
+          <FightLog
+            lines={log.fight.lines}
+            rolls={log.fight.rolls}
+            after={
+              <>
+                <EnemyStatus enemies={log.fight.enemies} target={log.fight.target} />
+                {log.fight.result !== "ongoing" && <p>{log.text}</p>}
+                {hp}
+              </>
+            }
+          />
         </>
       ),
     });

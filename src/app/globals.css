@@ -454,3 +454,14 @@ details.section[open] > summary::before { content: "\25BC  "; }
 .head { position: sticky; top: env(safe-area-inset-top); z-index: 12; background: var(--screen); padding-bottom: 0; }
 /* Cover the strip under the phone's status bar so text doesn't show through it. */
 body::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: env(safe-area-inset-top); background: var(--bg); z-index: 30; }
+
+/* Fight playback: a small d20 in front of lines decided by a roll. */
+.fl-die { display: inline-block; min-width: 1.9em; text-align: center; margin-right: 6px; border: 1px solid var(--line); border-radius: 3px; color: var(--text); }
+.fl-die.rolling { color: var(--accent); border-color: var(--accent); }
+.fl-die.ok { border-color: var(--ok); }
+.fl-die.bad { border-color: var(--danger); }
+.fl-die.crit { color: #000; background: var(--menu); border-color: var(--menu); }
+.fl-die.fumble { color: var(--on-accent); background: var(--danger); border-color: var(--danger); }
+.fl-sum { font-size: 0.85em; }
+.fl-skip { display: block; margin: 2px 0 6px auto; min-height: 36px; }
+.fightlog { cursor: pointer; }

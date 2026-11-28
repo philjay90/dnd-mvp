@@ -169,9 +169,26 @@ export function applyRest(kind: "short" | "long", seats: Seat[], state: Adventur
 /** At most this many rounds per turn, fewer if a decision point comes up. */
 export const ROUNDS_PER_TURN = 2;
 
+/** One d20 roll behind a fight line, so the screen can roll it in front of the player. */
+export interface FightRoll {
+  /** Who rolled ("Wren", "Raider 2"). */
+  who: string;
+  /** "attack" against armour, or a saving throw against a hack. */
+  kind: "attack" | "save";
+  roll: number;
+  bonus: number;
+  total: number;
+  /** The number to reach (AC or save DC). */
+  vs: number;
+  /** Did the roller succeed (hit, or save)? */
+  ok: boolean;
+}
+
 export interface FightTurnResult {
   result: "ongoing" | "won" | "lost" | "fled";
   lines: string[];
+  /** Rolls keyed by the index of the line they decide. */
+  rolls: Record<number, FightRoll>;
   hpChanges: { name: string; delta: number; knockedOut: boolean }[];
 }
 
@@ -192,6 +209,9 @@ export function runFightTurn(args: {
   for (const s of seats) state.res[s.id] ??= initResources(s.sheet);
   state.knockouts ??= [];
   const lines: string[] = [];
+  const rolls: Record<number, FightRoll> = {};
+  /** Attach a roll to the next line pushed. */
+  const noteRoll = (r: FightRoll) => { rolls[lines.length] = r; };
   const startHp = Object.fromEntries(seats.map((s) => [s.id, state.hp[s.id] ?? 0]));
   const up = () => seats.filter((s) => (state.hp[s.id] ?? 0) > 0);
   const alive = () => fight.enemies.filter((e) => e.hp > 0);
@@ -279,7 +299,9 @@ export function runFightTurn(args: {
         ac += 5;
         lines.push(`${target.sheet.name} throws up a Deflector!`);
       }
-      if (d === 1 || (d !== 20 && total < ac)) {
+      const enemyHits = !(d === 1 || (d !== 20 && total < ac));
+      noteRoll({ who: e.name, kind: "attack", roll: d, bonus: m.toHit, total, vs: ac, ok: enemyHits });
+      if (!enemyHits) {
         lines.push(`${e.name} ${m.attackName} at ${target.sheet.name} and misses.`);
         continue;
       }
@@ -421,7 +443,9 @@ export function runFightTurn(args: {
       // Sacred Flame: Dexterity save, no attack roll.
       const m = getMonster(target.monster)!;
       const dc = sheet.spellcasting?.saveDc ?? 10;
-      const saved = rollDie(rng, 20) + m.dexSave >= dc;
+      const sd = rollDie(rng, 20);
+      const saved = sd + m.dexSave >= dc;
+      noteRoll({ who: target.name, kind: "save", roll: sd, bonus: m.dexSave, total: sd + m.dexSave, vs: dc, ok: saved });
       if (saved) lines.push(`${target.name} dodges ${sheet.name}'s ${atk.name}.`);
       else hitEnemy(target, damageRoll(atk.damage, false), `${sheet.name}'s ${atk.name} sears ${target.name}`);
       return;
@@ -432,6 +456,7 @@ export function runFightTurn(args: {
     const critOn = sheet.classId === "fighter" ? 19 : 20;
     const crit = d >= critOn;
     const hit = crit || (d !== 1 && d + atk.toHit + bless >= m.ac);
+    noteRoll({ who: sheet.name, kind: "attack", roll: d, bonus: atk.toHit + bless, total: d + atk.toHit + bless, vs: m.ac, ok: hit });
     if (!hit) {
       // Evoker's Potent Cantrip: half damage on a missed cantrip.
       if (atk.spell && sheet.classId === "wizard") {
@@ -455,7 +480,10 @@ export function runFightTurn(args: {
     const sc = seat.sheet.spellcasting!;
     const d = rollD20(rng).kept;
     const m = getMonster(target.monster)!;
-    if (d === 20 || (d !== 1 && d + sc.attack + (fight.blessed ? rollDie(rng, 4) : 0) >= m.ac)) {
+    const bonus = sc.attack + (fight.blessed ? rollDie(rng, 4) : 0);
+    const spellHit = d === 20 || (d !== 1 && d + bonus >= m.ac);
+    noteRoll({ who: seat.sheet.name, kind: "attack", roll: d, bonus, total: d + bonus, vs: m.ac, ok: spellHit });
+    if (spellHit) {
       hitEnemy(target, damageRoll(dice, d === 20), `A ${what} hits ${target.name}`);
     } else {
       lines.push(`A ${what} misses ${target.name}.`);
@@ -513,7 +541,7 @@ export function runFightTurn(args: {
     const hpChanges = seats
       .filter((s) => (state.hp[s.id] ?? 0) !== startHp[s.id])
       .map((s) => ({ name: s.sheet.name, delta: (state.hp[s.id] ?? 0) - startHp[s.id], knockedOut: (state.hp[s.id] ?? 0) === 0 }));
-    return { result, lines, hpChanges };
+    return { result, lines, rolls, hpChanges };
   }
 }
 
