@@ -5,8 +5,8 @@ import { artConfigured, paintPortrait } from "./art";
 import { supabaseAdmin } from "./supabase/admin";
 
 /**
- * Phil's rule: a new character always gets its first portrait; after that a
- * player may repaint ONE portrait (any of their characters) every 72 hours.
+ * Phil's rule: a new character always gets its first portrait; after that
+ * each character may be repainted once every 72 hours.
  * A failed painting doesn't count.
  */
 export const REPAINT_COOLDOWN_HOURS = 72;
@@ -16,9 +16,9 @@ const HOUR_MS = 3600 * 1000;
 
 type Row = { id: string; portrait_status: string | null; portrait_updated_at: string | null; last_repaint_at: string | null };
 
-/** When this player may next repaint, or null if they may repaint now. */
-export function nextRepaintAt(mine: Pick<Row, "last_repaint_at">[]): Date | null {
-  const last = Math.max(0, ...mine.map((c) => (c.last_repaint_at ? new Date(c.last_repaint_at).getTime() : 0)));
+/** When this character may next be repainted, or null if it may be now. */
+export function nextRepaintAt(ch: Pick<Row, "last_repaint_at">): Date | null {
+  const last = ch.last_repaint_at ? new Date(ch.last_repaint_at).getTime() : 0;
   const next = last + REPAINT_COOLDOWN_HOURS * HOUR_MS;
   return next > Date.now() ? new Date(next) : null;
 }
@@ -49,10 +49,10 @@ export async function claimPortrait(
   // A character whose first portrait failed may try again without using the repaint.
   const isFirst = firstPortrait || !ch.portrait_updated_at || (ch.portrait_status === "failed" && !ch.last_repaint_at);
   if (!isFirst) {
-    const next = nextRepaintAt(mine ?? []);
+    const next = nextRepaintAt(ch);
     if (next) {
       const hours = Math.ceil((next.getTime() - Date.now()) / HOUR_MS);
-      return { ok: false, reason: `You can repaint one portrait every ${REPAINT_COOLDOWN_HOURS} hours. Try again in ${hours} hour${hours === 1 ? "" : "s"}.` };
+      return { ok: false, reason: `Each character can be repainted once every ${REPAINT_COOLDOWN_HOURS} hours. Try again in ${hours} hour${hours === 1 ? "" : "s"}.` };
     }
   }
   await admin

@@ -36,7 +36,7 @@ export async function createCharacter(choices: CharacterChoices): Promise<{ erro
   redirect(`/characters/${data.id}`);
 }
 
-/** Change a character's look and repaint the portrait (one repaint per player every 72 hours). */
+/** Change a character's look and repaint the portrait (once per character every 72 hours). */
 export async function repaintPortrait(characterId: string, form: FormData) {
   const { supabase, user } = await requireUser();
   const { data: ch } = await supabase.from("characters").select("id, owner_id, choices").eq("id", characterId).maybeSingle();

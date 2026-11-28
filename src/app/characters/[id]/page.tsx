@@ -34,12 +34,8 @@ export default async function CharacterPage({
   const mine = data.owner_id === user.id;
   const painting =
     data.portrait_status === "painting" && Date.now() - new Date(data.portrait_updated_at ?? 0).getTime() < 5 * 60 * 1000;
-  // The repaint limit is per player, across all their characters.
-  const { data: mineAll } = mine
-    ? await supabase.from("characters").select("last_repaint_at").eq("owner_id", user.id)
-    : { data: [] };
   const firstTry = !data.portrait_url && !data.last_repaint_at;
-  const next = painting || firstTry ? null : nextRepaintAt(mineAll ?? []);
+  const next = painting || firstTry ? null : nextRepaintAt(data);
   // The art window shows this character's saved portrait. It is only ever
   // painted when the player asks (or on creation), never when the page opens.
   const showPortrait = !!data.portrait_url && !painting;
@@ -71,7 +67,7 @@ export default async function CharacterPage({
           </summary>
           {next ? (
             <p className="dim">
-              You can repaint one portrait every {REPAINT_COOLDOWN_HOURS} hours, across all your characters. Next one in{" "}
+              Each character can be repainted once every {REPAINT_COOLDOWN_HOURS} hours. Next one in{" "}
               {hoursUntil(next)}.
             </p>
           ) : (
@@ -79,7 +75,7 @@ export default async function CharacterPage({
               initial={cleanLook(choices.look, choices)}
               confirm={data.portrait_url ? "Repaint my portrait" : "Paint my portrait"}
               action={repaintPortrait.bind(null, data.id)}
-              note={firstTry ? "This one is free." : `After this, your next repaint (any character) is ${REPAINT_COOLDOWN_HOURS} hours away.`}
+              note={firstTry ? "This one is free." : `After this, this character's next repaint is ${REPAINT_COOLDOWN_HOURS} hours away.`}
             />
           )}
         </details>
