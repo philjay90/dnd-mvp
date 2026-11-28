@@ -82,6 +82,8 @@ People: Humans live alongside Facers (robots built with lifelike human faces; so
 
 Technology is grounded and worn: exoskeletons, implants, hacking, healing nanites, drones, old robots, scrip (the money). No magic, gods' powers, aliens, teleporters, space battles or laser swords. Hackers and medics are the closest thing to "spellcasters".
 
+Home base: the Low Tide, a half-sunk old submarine turned floating bar, moored a mile out in a bay, far from the chaos ashore. Inside is a tiny four-stool noodle counter. Its owner, Auntie Bao, is warm and friendly but has a chip on her shoulder about the world; she's a luddite who keeps no screens (valve radio, paper, cash) and lives out at sea to stay away from it all.
+
 Tone: grounded, humid and humane. Small people against big machines and the powerful; machines can be people too. Moments of warmth and humour are welcome. Suitable for adults but not gory.
 
 Invent place and character names that feel at home in this region, but do not use real countries, cities or living people, and treat the cultures it draws on with respect (no caricatures). Do not borrow names, factions or terms from existing films, books, TV or games; invent your own.`;

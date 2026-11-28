@@ -15,9 +15,9 @@ export const DEAD_SIGNAL: AdventureModule = {
       id: "tavern",
       title: "The Low Tide",
       art: "/art/bar.png",
-      lighting: "half-sunk submarine bar far out at sea, night, warm paper lanterns and flickering neon, monsoon rain",
+      lighting: "indoor, a tiny noodle counter inside a submarine hull, night, warm paper lanterns, rain on the hull, no sky",
       text:
-        "Monsoon rain drums on the rusted hull of the Low Tide, the half-sunk old submarine turned floating bar, moored a mile out in the bay off Lam Rua. Auntie Bao, the owner, leans over your table. \"You heard it. The ping. From under the old dam reservoir upriver. And every night something new walks out of the water. Folk are leaving the village. Make it stop and I'll pay.\" A drunk ex-technician snores in a hammock, a keycard hanging from his lanyard.",
+        "Monsoon rain drums on the rusted hull of the Low Tide, the half-sunk old submarine turned floating bar, moored a mile out in the bay off Lam Rua. Auntie Bao, the owner, sets bowls of noodles on the four-stool counter and turns down her crackling old radio. She came out here to get away from the world's machines, and now they've followed her. \"You heard it. The ping. From under the old dam reservoir upriver. And every night something new walks out of the water. Folk are leaving the village. Make it stop and I'll pay. Cash, not your blinking chips.\" A drunk ex-technician snores in a hammock, a keycard hanging from his lanyard.",
       choices: [
         { id: "ask", label: "Ask the locals what they know", tags: ["curious", "cautious", "kind"],
           check: { kind: "insight", dc: 10, who: "best" },
