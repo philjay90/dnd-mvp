@@ -17,8 +17,10 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); }
 /* Phone browsers: no double-tap zoom or tap delay, no font inflation in landscape,
-   no grey flash on tap. Pull-to-refresh is kept on purpose: it's how you check
-   whether your friends have voted. */
+   no grey flash on tap. No rubber-band bounce past the top or bottom: on iPhone
+   Safari that bounce is what brings the toolbar back. (This also turns off
+   pull-to-refresh; the waiting screen has a "Check again" link instead.) */
+html, body { overscroll-behavior-y: none; }
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 button, .btn, .linkbtn, summary, .check-row, .chip, .choices a { -webkit-user-select: none; user-select: none; }
 .banner img { -webkit-touch-callout: none; }
