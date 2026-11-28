@@ -38,7 +38,7 @@ export const MONSTERS: Monster[] = [
   // SRD Giant Rat
   { id: "scav_drone", name: "Scav Drone", xp: 25, ac: 13, hp: 7, toHit: 5, damage: "1d4+3", damageType: "slashing", attacks: 1, attackName: "slices", dexSave: 3, machine: true, blurb: "A buzzing scrap-picker drone with cutting arms. Comes in swarms." },
   // SRD Bandit
-  { id: "raider", name: "Raider", xp: 25, ac: 12, hp: 11, toHit: 3, damage: "1d6+1", damageType: "slashing", attacks: 1, attackName: "slashes", dexSave: 1, blurb: "A wasteland thug with a machete and nothing to lose." },
+  { id: "raider", name: "Raider", xp: 25, ac: 12, hp: 11, toHit: 3, damage: "1d6+1", damageType: "slashing", attacks: 1, attackName: "slashes", dexSave: 1, blurb: "A river pirate with a machete and nothing to lose." },
   // SRD Cultist
   { id: "zealot", name: "Zealot", xp: 25, ac: 12, hp: 9, toHit: 3, damage: "1d6+1", damageType: "slashing", attacks: 1, attackName: "stabs", dexSave: 1, blurb: "A fanatic who believes the station will lift the faithful. Poorly trained." },
   // SRD Goblin Warrior

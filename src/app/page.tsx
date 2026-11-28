@@ -22,7 +22,7 @@ export default async function Home() {
   if (!data.user) {
     return (
       <Screen title="Groundside" status="v0.1" menu={false}>
-        <p>A tavern in the shadow of a dead war machine. Dust on the windows. Somewhere in the back, a group of friends is plotting something foolish.</p>
+        <p>The Low Tide: a floating bar moored in a warm tropical bay, lanterns on the water, a dead war machine rusting in the shallows. Somewhere in the back, a group of friends is plotting something foolish.</p>
         <p className="dim">Up to four players. One move every couple of days. No game master: the game runs itself.</p>
         <Choices>
           <li><Link href="/login">Sign in</Link></li>
@@ -39,7 +39,7 @@ export default async function Home() {
   ]);
 
   return (
-    <Screen title="The Tavern" status={profile?.display_name ?? ""}>
+    <Screen title="The Low Tide" status={profile?.display_name ?? ""}>
       <p>Welcome back, {profile?.display_name ?? "stranger"}. What will you do?</p>
 
       <h2 id="characters">Your characters</h2>

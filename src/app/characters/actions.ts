@@ -32,11 +32,11 @@ export async function createCharacter(choices: CharacterChoices): Promise<{ erro
     .select("id")
     .single();
   if (error) return { error: "Couldn't save your character. Try again." };
-  if ((await claimPortrait(data.id, user.id)).ok) after(() => runPortrait(data.id, clean));
+  if ((await claimPortrait(data.id, user.id, true)).ok) after(() => runPortrait(data.id, clean));
   redirect(`/characters/${data.id}`);
 }
 
-/** Change a character's look and repaint the portrait (limited per day). */
+/** Change a character's look and repaint the portrait (one repaint per player every 72 hours). */
 export async function repaintPortrait(characterId: string, form: FormData) {
   const { supabase, user } = await requireUser();
   const { data: ch } = await supabase.from("characters").select("id, owner_id, choices").eq("id", characterId).maybeSingle();

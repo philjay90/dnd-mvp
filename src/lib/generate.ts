@@ -76,15 +76,15 @@ export const GeneratedSchema = z.object({
 type Generated = z.infer<typeof GeneratedSchema>;
 
 /** The world, shared by every AI adventure. Original names only. */
-export const WORLD = `The world: Earth, a few generations from now, worn down by a long war that never quite ended. The rich live far above on the Crown, a gleaming ring station that hangs in the sky as a thin band of light; almost nobody from the ground ever gets up there. Down below, people get by in dusty towns, river villages, farms and sprawling slums, living with patched, second-hand technology among the wrecks of old war machines. The Crown's ground force, the Authority, patrols with drones, robot police and huge walking war machines, and takes what it wants.
+export const WORLD = `The world: Earth, a few generations from now, worn down by a long war that never quite ended. The rich live far above on the Crown, a gleaming ring station that hangs in the sky as a thin band of light; almost nobody from the ground ever gets up there. Down below, the stories happen in a humid, tropical region inspired by Southeast Asia: river deltas and mangrove coasts, rice terraces and flooded paddies, stilt villages and floating markets, jungle-swallowed temples and ruins, monsoon rain, and crowded neon-lit market towns. People get by with patched, second-hand technology among the rusting wrecks of old war machines. The Crown's ground force, the Authority, patrols with drones, robot police and huge walking war machines, and takes what it wants.
 
 People: Humans live alongside Facers (robots built with lifelike human faces; some free, some owned, some hunted), Augments (cyborgs with replacement parts), Heavies (gene-tuned giant labourers), Scrappers (tough survivors born in the slums) and the Rigged (people rebuilt as living weapons).
 
 Technology is grounded and worn: exoskeletons, implants, hacking, healing nanites, drones, old robots, scrip (the money). No magic, gods' powers, aliens, teleporters, space battles or laser swords. Hackers and medics are the closest thing to "spellcasters".
 
-Tone: grounded, dusty and humane. Small people against big machines and the powerful; machines can be people too. Moments of warmth and humour are welcome. Suitable for adults but not gory.
+Tone: grounded, humid and humane. Small people against big machines and the powerful; machines can be people too. Moments of warmth and humour are welcome. Suitable for adults but not gory.
 
-Do not borrow names, factions or terms from existing films, books, TV or games; invent your own.`;
+Invent place and character names that feel at home in this region, but do not use real countries, cities or living people, and treat the cultures it draws on with respect (no caricatures). Do not borrow names, factions or terms from existing films, books, TV or games; invent your own.`;
 
 /** The classes, keyed by the engine's ids (the players see the names). */
 const CLASS_GUIDE = `Classes (class_only uses the id; the players see the name):
