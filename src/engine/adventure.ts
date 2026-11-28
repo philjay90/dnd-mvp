@@ -73,6 +73,8 @@ export interface Scene {
   id: string;
   title: string;
   art: string;
+  /** Show this picture instead of `art` once the party has a story flag (e.g. a skiff instead of a raft). */
+  flagArt?: { flag: string; art: string };
   /** What the image generator should draw (AI adventures). */
   imagePrompt?: string;
   /** Lighting note for the image generator (e.g. "torchlit, underground, no sky"). */
@@ -469,4 +471,9 @@ function resolveFight(
   if (outcome?.effects?.heal) for (const s of seats) state.hp[s.id] = Math.min(s.sheet.maxHp, state.hp[s.id] + outcome.effects.heal);
   if (outcome?.effects?.rest) applyRest(outcome.effects.rest, seats, state);
   return advance(m, state, seats, log, outcome ? outcome.goto : scene.id);
+}
+
+/** The picture to show for a scene, given what the party has done so far. */
+export function sceneArt(scene: Scene, state: { flags: string[] }): string {
+  return scene.flagArt && state.flags.includes(scene.flagArt.flag) ? scene.flagArt.art : scene.art;
 }
