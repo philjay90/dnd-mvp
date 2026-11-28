@@ -32,7 +32,7 @@ export interface ThemeSpec {
   drone: number;
   /** Filtered wind noise level (0 = none). */
   wind?: number;
-  /** Fight drive: soft kick on each beat and a low pulsing note. */
+  /** Fight drive: kick, snare, hi-hats and a galloping low riff. */
   pulse?: { beats: number; level: number };
 }
 
@@ -74,26 +74,45 @@ export const THEMES: Record<MusicTheme, ThemeSpec> = {
     drone: 0.1,
     wind: 0.05,
   },
-  // Fights: A minor, the i-VI-III-VII climb, with a heartbeat pulse.
+  // Fights: A minor (harmonic: the E major chord pulls hard back to A),
+  // 120 bpm, driving drums and a galloping distorted low riff.
   fight: {
-    bar: 2.4, // 100 bpm, 4 beats
+    bar: 2, // 120 bpm, 4 beats
     chords: [
       [45, 57, 64, 67, 72], // A minor
-      [41, 53, 60, 64, 69], // F
-      [48, 55, 64, 67, 72], // C
-      [43, 55, 62, 67, 71], // G
+      [41, 53, 60, 65, 69], // F
+      [38, 50, 57, 62, 65], // D minor
+      [40, 52, 59, 64, 68], // E (G# = the tense note)
     ],
-    scale: [69, 72, 74, 76, 79, 81, 84],
-    cutoff: [1100, 3200],
-    notes: [4, 8],
-    echo: 0.45, // dotted eighth at 100 bpm
+    scale: [69, 71, 72, 74, 76, 77, 80, 81, 84],
+    cutoff: [1300, 3600],
+    notes: [5, 9],
+    echo: 0.375, // dotted eighth at 120 bpm
     phrase: 8,
-    pad: 0.045,
+    pad: 0.04,
     guitar: 0.15,
-    drone: 0.06,
-    pulse: { beats: 4, level: 0.5 },
+    drone: 0.07,
+    pulse: { beats: 4, level: 0.75 },
   },
 };
+
+/** Soft clipping curve: higher amount = grittier. */
+function drive(amount: number): Float32Array<ArrayBuffer> {
+  const n = 1024;
+  const c = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1)) * 2 - 1;
+    c[i] = Math.tanh(amount * x) / Math.tanh(amount);
+  }
+  return c;
+}
+
+/** Disconnect a per-bar node once its notes are done (live playback only). */
+function setDisconnect(ctx: BaseAudioContext, node: AudioNode, at: number) {
+  if (!("close" in ctx)) return; // offline recording: keep everything
+  const ms = Math.max(0, (at - ctx.currentTime) * 1000 + 500);
+  setTimeout(() => node.disconnect(), ms);
+}
 
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 
@@ -338,43 +357,104 @@ export class AmbientTheme {
     }
   }
 
-  /** Fights: a soft low kick on each beat and a pulsing root on eighths. */
+  private noiseBuf?: AudioBuffer;
+  private noise(): AudioBuffer {
+    if (!this.noiseBuf) {
+      const ctx = this.fx.ctx;
+      this.noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const d = this.noiseBuf.getChannelData(0);
+      const r = rng(11);
+      for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1;
+    }
+    return this.noiseBuf;
+  }
+
+  /** A short burst of filtered noise (snare, hi-hat). */
+  private hit(at: number, type: BiquadFilterType, freq: number, level: number, decay: number, dest: AudioNode) {
+    const ctx = this.fx.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise();
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(level, at);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + decay);
+    src.connect(f).connect(g).connect(dest);
+    src.start(at, this.rand() * 0.5);
+    src.stop(at + decay + 0.02);
+  }
+
+  private kick(at: number, level: number) {
+    const ctx = this.fx.ctx;
+    const o = ctx.createOscillator();
+    o.type = "sine";
+    o.frequency.setValueAtTime(150, at);
+    o.frequency.exponentialRampToValueAtTime(45, at + 0.12);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(level, at + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.35);
+    o.connect(g).connect(this.fx.dry);
+    o.start(at);
+    o.stop(at + 0.4);
+  }
+
+  /**
+   * Fights: kick on 1 and 3 (plus a push before 3), snare cracks on 2 and 4
+   * into the reverb, sixteenth hi-hats, and a galloping distorted riff on the
+   * chord root. Everything gets busier as the build rises.
+   */
   private pulse(t: number, root: number, lift: number) {
     const ctx = this.fx.ctx;
     const { beats, level } = this.spec.pulse!;
     const beat = this.spec.bar / beats;
+    const six = beat / 4;
+
     for (let b = 0; b < beats; b++) {
       const at = t + b * beat;
-      const o = ctx.createOscillator();
-      o.type = "sine";
-      o.frequency.setValueAtTime(110, at);
-      o.frequency.exponentialRampToValueAtTime(42, at + 0.25);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0, at);
-      g.gain.linearRampToValueAtTime(level * (b === 0 ? 1 : 0.7), at + 0.008);
-      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.45);
-      o.connect(g).connect(this.fx.dry);
-      o.start(at);
-      o.stop(at + 0.5);
+      if (b % 2 === 0) this.kick(at, level);
+      else {
+        // Snare: a bright crack plus a little body, half of it sent to the reverb.
+        this.hit(at, "bandpass", 1900, level * 0.55, 0.18, this.bus);
+        this.hit(at, "lowpass", 400, level * 0.35, 0.09, this.fx.dry);
+      }
     }
-    // Low eighth-note pulse on the chord root, brighter as the build rises.
-    for (let e = 0; e < beats * 2; e++) {
-      const at = t + e * (beat / 2);
+    this.kick(t + 1.5 * beat, level * 0.8); // the push into beat 3
+    if (lift > 0.6) this.kick(t + 3.5 * beat, level * 0.6);
+
+    // Hi-hats on sixteenths, accented off-beats, louder as it builds.
+    for (let k = 0; k < beats * 4; k++) {
+      const accent = k % 2 === 1 ? 1 : 0.5;
+      this.hit(t + k * six, "highpass", 7000, 0.05 * accent * (0.5 + lift), 0.04, this.fx.dry);
+    }
+
+    // Galloping riff: da-da-DUM on sixteenths, distorted, root and octave.
+    const shaper = ctx.createWaveShaper();
+    shaper.curve = drive(2.5 + 3 * lift);
+    const out = ctx.createGain();
+    out.gain.value = 0.11;
+    const tone = ctx.createBiquadFilter();
+    tone.type = "lowpass";
+    tone.frequency.value = 900 + 1200 * lift;
+    shaper.connect(tone).connect(out).connect(this.bus);
+    const pattern = [1, 0, 1, 1];
+    const end = t + this.spec.bar + 0.1;
+    for (let k = 0; k < beats * 4; k++) {
+      if (!pattern[k % 4]) continue;
+      const at = t + k * six;
       const o = ctx.createOscillator();
       o.type = "sawtooth";
-      o.frequency.value = hz(root);
-      const f = ctx.createBiquadFilter();
-      f.type = "lowpass";
-      f.frequency.setValueAtTime(300 + 700 * lift, at);
-      f.frequency.exponentialRampToValueAtTime(140, at + beat / 2);
+      o.frequency.value = hz(root + (k % 8 === 7 ? 12 : 0));
       const g = ctx.createGain();
       g.gain.setValueAtTime(0, at);
-      g.gain.linearRampToValueAtTime(0.07 * (e % 2 ? 0.7 : 1), at + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, at + beat / 2);
-      o.connect(f).connect(g).connect(this.bus);
+      g.gain.linearRampToValueAtTime(k % 4 === 0 ? 1 : 0.75, at + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + six * 0.95);
+      o.connect(g).connect(shaper);
       o.start(at);
-      o.stop(at + beat / 2 + 0.02);
+      o.stop(at + six);
     }
+    setDisconnect(ctx, out, end);
   }
 
   private startWind(at: number) {
