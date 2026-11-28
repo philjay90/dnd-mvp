@@ -70,7 +70,8 @@ export default async function AdventurePage({
     return (
       <Screen
         art={sceneArt(prevScene, adv.state)}
-        music={sceneMusic(prevScene)}
+        // The turn that runs into a fight already plays the fight theme.
+        music={!finished && scene.fight ? "fight" : sceneMusic(prevScene)}
         title={prevScene.title}
         status={`Turn ${log.turn} result`}
         overlay={
