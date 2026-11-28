@@ -22,9 +22,9 @@ export const TUTORIAL: AdventureModule = {
       id: "deck",
       title: "The Low Tide",
       art: "/art/bar.png",
-      lighting: "floating bar far out on the water, dusk, paper lanterns",
+      lighting: "half-sunk submarine bar far out at sea, dusk, paper lanterns",
       text:
-        "You wake in a hammock on the deck of the Low Tide, a floating bar moored a mile out in the bay. The lights of Lam Rua twinkle on the far shore, and the last ferry is a dot on the water. Auntie Bao, the owner, wipes down the counter. \"Want to get ashore? You'll need a boat. Nobody here gives anything away for free.\"\n\nTIP: Tick a choice, then press the button below to confirm. Choices with a dice number need a roll: your skills are added to it. With friends, the party votes and the majority wins.",
+        "You wake in a hammock on the deck of the Low Tide, a half-sunk old submarine turned floating bar, moored a mile out in the bay. Solar panels hum on its back. The lights of Lam Rua twinkle on the far shore, and the last ferry is a dot on the water. Auntie Bao, the owner, wipes down the counter. \"Want to get ashore? You'll need a boat. Nobody here gives anything away for free.\"\n\nTIP: Tick a choice, then press the button below to confirm. Choices with a dice number need a roll: your skills are added to it. With friends, the party votes and the majority wins.",
       choices: [
         { id: "ask", label: "Ask Auntie Bao to lend you a boat", tags: ["kind", "bold"],
           check: { kind: "persuasion", dc: 10, who: "best" },
@@ -56,7 +56,7 @@ export const TUTORIAL: AdventureModule = {
       art: "/art/workshop.png",
       lighting: "cramped workshop inside a boat hull, night, a single work lamp",
       text:
-        "Below deck, Rafa, a Facer mechanic with a patient human face and oil to the elbows, sits among half-built boats. \"A motor skiff? I can rig one, if someone brings me a battery. Otherwise you can help me lash together a raft and paddle.\" Shelves of junk climb the walls, and an old diving suit hangs in the corner.\n\nTIP: The game remembers what you did earlier. Some choices only appear because of something you found or did. The one marked with your class only you can see.",
+        "Down in the old engine room, Rafa, a Facer mechanic with a patient human face and oil to the elbows, sits among half-built boats. \"A motor skiff? I can rig one, if someone brings me a battery. Otherwise you can help me lash together a raft and paddle.\" Shelves of junk climb the walls, and an old diving suit hangs in the corner.\n\nTIP: The game remembers what you did earlier. Some choices only appear because of something you found or did. The one marked with your class only you can see.",
       choices: [
         { id: "battery", label: "Hand Rafa the battery", requiresFlag: "battery", tags: ["bold", "cautious"],
           success: { text: "Rafa wires it into a battered skiff. The motor coughs, then purrs. \"Go on, then.\"", goto: "launch", effects: { setFlag: "skiff" } } },

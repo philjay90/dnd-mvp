@@ -21,7 +21,7 @@ export default async function Home() {
   if (!data.user) {
     return (
       <Screen title="Groundside" status="v0.1" menu={false}>
-        <p>The Low Tide: a floating bar moored a mile out in a warm tropical bay, lanterns on the water, the shore a string of lights on the horizon. Somewhere in the back, a group of friends is plotting something foolish.</p>
+        <p>The Low Tide: a half-sunk old submarine turned floating bar, moored a mile out in a warm tropical bay, solar panels on its back, lanterns on the water, the shore a string of lights on the horizon. Somewhere in the back, a group of friends is plotting something foolish.</p>
         <p className="dim">Up to four players. One move every couple of days. No game master: the game runs itself.</p>
         <Choices>
           <li><Link href="/login">Sign in</Link></li>
