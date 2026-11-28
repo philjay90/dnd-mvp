@@ -115,7 +115,8 @@ Structure rules (the engine rejects adventures that break them):
 - Ids: lowercase letters, digits and underscores. Scene ids are unique; choice ids are unique within a scene. Every goto must be an existing scene id. Ending scenes have an empty choices list.
 - Tags: 1 or 2 personality tags per choice (bold, cautious, curious, kind, greedy, sly) describing who would pick it. AI companions vote by these.
 - Lengths: scene text 50 to 110 words, second person plural ("you"). Choice labels under 60 characters, imperative ("Pick the lock"). Outcome text 1 to 3 sentences.
-- image_description: what the location looks like, for a pixel-art background with no people in the foreground (e.g. "a flooded concrete bunker with dead robots and hanging cables"). lighting: indoor/outdoor, time of day and light source (e.g. "underground, no sky, lit by flickering red emergency lights").
+- Show, don't tell. The world notes and any premise are background that shapes tone, details and behaviour. Never restate them as labels or strings of adjectives (don't write "a warm luddite with a chip on her shoulder"; let it show in what she does and says). Pick one or two telling details per scene instead of cataloguing everything you know about a place or person.
+- image_description: what the camera sees, for a pixel-art picture (e.g. "a flooded concrete bunker with dead robots and hanging cables"). If the scene centres on a character the party talks to (a shopkeeper, a contact, a villain), make it a medium shot of that character in the place, doing something; otherwise no people in the foreground. Describe what's visible, not every fact about the place. lighting: indoor/outdoor, time of day and light source (e.g. "underground, no sky, lit by flickering red emergency lights").
 - blurb: one or two sentences that hook the players without spoiling the ending.
 
 Fights (the engine plays them; players pick a plan each turn):

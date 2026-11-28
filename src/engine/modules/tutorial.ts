@@ -24,11 +24,11 @@ export const TUTORIAL: AdventureModule = {
       art: "/art/bar.png",
       lighting: "indoor, a tiny noodle counter inside a sleek white submarine hull, morning, warm lantern light, no sky",
       text:
-        "You wake in a hammock on the deck of the Low Tide, a half-sunk old submarine turned floating bar, moored a mile out in the bay. Solar-panel rafts bob on ropes beside it. The lights of Lam Rua twinkle on the far shore, and the last ferry is a dot on the water. Inside, at the four-stool noodle counter, Auntie Bao stirs a pot over charcoal while an old valve radio crackles. She owns the place, and there isn't a screen on board. \"Morning, sleepyhead. Soup's hot.\" She points her ladle at the shore. \"Want to go back to all that noise? You'll need a boat. I like you, but nobody here gets anything for free. Not anymore.\"\n\nTIP: Tick a choice, then press the button below to confirm. Choices with a dice number need a roll: your skills are added to it. With friends, the party votes and the majority wins.",
+        "You wake in a hammock on the deck of the Low Tide. A mile of dark water lies between you and the lights of Lam Rua, and the last ferry is already a dot. Inside, Auntie Bao stirs a pot over charcoal while the radio crackles through a song older than she is. \"Morning, sleepyhead. Soup's hot.\" She waves her ladle at the shore. \"Want to go back to all that? You'll need a boat. I like you, but nothing out here is free.\"\n\nTIP: Tick a choice, then press the button below to confirm. Choices with a dice number need a roll: your skills are added to it. With friends, the party votes and the majority wins.",
       choices: [
         { id: "ask", label: "Ask Auntie Bao to lend you a boat", tags: ["kind", "bold"],
           check: { kind: "persuasion", dc: 10, who: "best" },
-          success: { text: "She laughs and scribbles a note with a pencil stub. On paper, of course. \"Rafa in the workshop owes me. Show him this.\" Rafa will help you for free now.", goto: "workshop", effects: { setFlag: "note" } },
+          success: { text: "She laughs, tears a corner off an old paper calendar and scribbles on it with a pencil stub. \"Rafa in the workshop owes me. Show him this.\" Rafa will help you for free now.", goto: "workshop", effects: { setFlag: "note" } },
           failure: { text: "\"Lend? Ha!\" She points at the hatch to the workshop below deck. \"Ask Rafa. Bring something to trade.\"", goto: "workshop" } },
         { id: "down", label: "Climb down to the workshop yourself", tags: ["cautious", "curious"],
           success: { text: "You climb down the ladder into the hull, where the smell of solder and fish takes over.", goto: "workshop" } },
@@ -39,7 +39,7 @@ export const TUTORIAL: AdventureModule = {
         { id: "rogue", label: "Lift the battery from the bar's back room", classOnly: "rogue", tags: ["sly", "greedy"],
           check: { kind: "sleight_of_hand", dc: 10, who: "best" },
           success: { text: "Nobody sees a thing. You stroll to the hatch with a boat battery under your jacket.", goto: "workshop", effects: { setFlag: "battery" } },
-          failure: { text: "Auntie Bao catches your wrist without even looking up from her pot. \"Nice try. I left the world to get away from thieves.\" She shoos you down to the workshop, battery-less.", goto: "workshop" } },
+          failure: { text: "Auntie Bao catches your wrist without even looking up from her pot. \"Thirty years I've run this place. You think I can't hear the back room door?\" She shoos you down to the workshop, battery-less.", goto: "workshop" } },
         { id: "cleric", label: "Patch up the fisherman's cut hand", classOnly: "cleric", tags: ["kind"],
           check: { kind: "medicine", dc: 10, who: "best" },
           success: { text: "A puff of nanites and the cut seals. Grateful, he hands you the spare battery from his boat.", goto: "workshop", effects: { setFlag: "battery" } },
@@ -57,7 +57,7 @@ export const TUTORIAL: AdventureModule = {
       art: "/art/workshop.png",
       lighting: "indoor, a tidy workshop inside a white submarine hull, night, a single warm work lamp, no sky",
       text:
-        "Down in the old engine room, Rafa, a Facer mechanic with a patient human face and oil to the elbows, sits among half-built boats in a bright, tidy bay of curved white panels. \"A motor skiff? I can rig one, if someone brings me a battery. Otherwise you can help me lash together a raft and paddle.\" Shelves of parts line the walls, and an old diving suit hangs in the corner.\n\nTIP: The game remembers what you did earlier. Some choices only appear because of something you found or did. The one marked with your class only you can see.",
+        "Down in the old engine room, Rafa looks up from a half-built motor and smiles, a beat too late, the way Facers do. \"A motor skiff? I can rig one, if someone brings me a battery. Otherwise you can help me lash together a raft and paddle.\" An old diving suit hangs in the corner, watching over shelves of parts.\n\nTIP: The game remembers what you did earlier. Some choices only appear because of something you found or did. The one marked with your class only you can see.",
       choices: [
         { id: "battery", label: "Hand Rafa the battery", requiresFlag: "battery", tags: ["bold", "cautious"],
           success: { text: "Rafa wires it into a battered skiff. The motor coughs, then purrs. \"Go on, then.\"", goto: "launch", effects: { setFlag: "skiff" } } },
