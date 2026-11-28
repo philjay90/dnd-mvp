@@ -2,7 +2,8 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { validateModule, type AdventureModule, type Choice, type Scene } from "@/engine/adventure";
+import { deadEnds, validateModule, type AdventureModule, type Choice, type Find, type Probe, type Scene } from "@/engine/adventure";
+import { WORLD_FILE } from "@/world/world";
 import { SKILLS } from "@/engine/srd/core";
 import { MONSTERS, XP_BUDGET_PER_PC } from "@/engine/srd/monsters";
 import { artConfigured, fallbackArt, paintScene } from "./art";
@@ -56,6 +57,30 @@ const ChoiceSchema = z.object({
   failure: OutcomeSchema.nullable(),
 });
 
+const FindSchema = z.object({
+  text: z.string(),
+  journal_kind: z.enum(["clue", "lore"]).nullable(),
+  journal_text: z.string().nullable(),
+  set_flag: z.string().nullable(),
+  item: z.string().nullable(),
+  gold: z.number().int().nullable(),
+  edge: z.enum(CHECK_KINDS).nullable(),
+  damage: z.string().nullable(),
+  close_topic: z.boolean(),
+});
+
+const ProbeSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  check_kind: z.enum(CHECK_KINDS).nullable(),
+  check_dc: z.number().int().nullable(),
+  requires_flag: z.string().nullable(),
+  hidden: z.number().int().nullable(),
+  risky: z.boolean(),
+  success: FindSchema,
+  failure: FindSchema.nullable(),
+});
+
 const SceneSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -65,28 +90,30 @@ const SceneSchema = z.object({
   ending: z.enum(["victory", "defeat", "neutral"]).nullable(),
   choices: z.array(ChoiceSchema),
   fight: FightSchema.nullable(),
+  look: z.array(ProbeSchema),
+  talk_npc: z.string().nullable(),
+  talk: z.array(ProbeSchema),
+});
+
+const ItemSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  text: z.string(),
+  heal: z.number().int().nullable(),
+  edge: z.enum(CHECK_KINDS).nullable(),
 });
 
 export const GeneratedSchema = z.object({
   title: z.string(),
   blurb: z.string(),
   start: z.string(),
+  items: z.array(ItemSchema),
   scenes: z.array(SceneSchema),
 });
 type Generated = z.infer<typeof GeneratedSchema>;
 
-/** The world, shared by every AI adventure. Original names only. */
-export const WORLD = `The world: Earth, a few generations from now, worn down by a long war that never quite ended. The rich live far above on the Crown, a gleaming ring station that hangs in the sky as a thin band of light; almost nobody from the ground ever gets up there. Down below, the stories happen in a humid, tropical region inspired by Southeast Asia: river deltas and mangrove coasts, rice terraces and flooded paddies, stilt villages and floating markets, jungle-swallowed temples and ruins, monsoon rain, and crowded neon-lit market towns. People get by with older, scuffed hand-me-down tech among the quiet, overgrown hulks of old war machines resting in the fields and jungle. The Crown's ground force, the Authority, patrols with drones, robot police and huge walking war machines, and takes what it wants.
-
-People: Humans live alongside Facers (robots built with lifelike human faces; some free, some owned, some hunted), Augments (cyborgs with replacement parts), Heavies (gene-tuned giant labourers), Scrappers (tough survivors born in the slums) and the Rigged (people rebuilt as living weapons).
-
-The look is clean retro-futurism: smooth white and glass shapes, soft curves, minimal wood-and-concrete interiors, big calm machines sitting in lush nature, soft natural light. Less rust and clutter, more quiet and elegant (even the poor's tech is simple and well kept). Technology: exoskeletons, implants, hacking, healing nanites, drones, elegant robots, scrip (the money). No magic, gods' powers, aliens, teleporters, space battles or laser swords. Hackers and medics are the closest thing to "spellcasters".
-
-Home base: the Low Tide, the sleek white hull of an old submarine, half sunk and turned into a floating bar, moored a mile out in a bay, far from the chaos ashore. Inside is a tiny four-stool noodle counter. Its owner, Auntie Bao, is warm and friendly but has a chip on her shoulder about the world; she's a luddite who keeps no screens (valve radio, paper, cash) and lives out at sea to stay away from it all.
-
-Tone: grounded, humid and humane. Small people against big machines and the powerful; machines can be people too. Moments of warmth and humour are welcome. Suitable for adults but not gory.
-
-Invent place and character names that feel at home in this region, but do not use real countries, cities or living people, and treat the cultures it draws on with respect (no caricatures). Do not borrow names, factions or terms from existing films, books, TV or games; invent your own.`;
+/** The world, shared by every AI adventure: Phil's world file (src/world/world.ts). */
+export const WORLD = WORLD_FILE.trim();
 
 /** The classes, keyed by the engine's ids (the players see the names). */
 const CLASS_GUIDE = `Classes (class_only uses the id; the players see the name):
@@ -98,11 +125,13 @@ Skill ids: "arcana" is shown as Tech (hacking, machines, electronics); "religion
 
 const SYSTEM = `You write short adventures for a text-based, multiple-choice role-playing game set in a gritty near-future world, played by up to four friends over one to three weeks, one move every couple of days. The rules underneath are the 2024 fifth-edition rules (SRD 5.2.1), re-skinned for the setting. The game engine, not you, rolls all dice and applies all effects; you only write the content in the required structure.
 
+<world_file>
 ${WORLD}
+</world_file>
 
 ${CLASS_GUIDE}
 
-Write an ORIGINAL story in this world: its own town or place, its own people and its own problem.
+Write an ORIGINAL story in this world: its own town or place, its own people and its own problem. Never contradict the world file. Lines that say "(yours to write)" are blank: ignore them, and don't fill them in. Pick two or three entries from the world file (a faction, a people, a place, a person) and weave them into the story.
 
 Structure rules (the engine rejects adventures that break them):
 - 6 to 8 playable scenes plus exactly three ending scenes: one "victory", one "neutral" (the party gives up or retreats), and one "defeat" (the party is overwhelmed; they are knocked out and rescued, never killed).
@@ -126,7 +155,18 @@ Fights (the engine plays them; players pick a plan each turn):
 ${MONSTERS.map((m) => `  ${m.id}: ${m.xp} XP. ${m.blurb}`).join("\n")}
 - Size every fight for FOUR level-3 characters (the engine shrinks fights for smaller parties). Total XP (XP x count, summed): ordinary fights 400 to 900, the boss fight 900 to ${XP_BUDGET_PER_PC * 4}. Never more than ${XP_BUDGET_PER_PC * 4}. 1 to 8 enemies per fight, count 1 to 6 per group. Mark exactly one group in the boss fight with boss true (count 1); every other group has boss false.
 - fight.win leads on with the story; fight.lose goes to the "defeat" ending; fight.flee (the party retreats) goes to the "neutral" ending or a sensible earlier scene, or null if retreat is impossible.
-- After the first fight, give the party one chance to catch their breath: an outcome with rest "short". Use rest "long" at most once, if ever. Otherwise rest is null.`;
+- After the first fight, give the party one chance to catch their breath: an outcome with rest "short". Use rest "long" at most once, if ever. Otherwise rest is null.
+
+Look and Talk (the optional depth players uncover on their own):
+- Besides the party's vote, each player can take two personal actions per scene: Look (examine a spot) or Talk (ask the scene's NPC about a topic). They use no turn and need no vote; whoever acts rolls with their own skill, and what they find goes into a shared Journal. This is where the story's depth lives: secrets, backstory, clues, shortcuts.
+- Every playable non-fight scene has 1 to 3 look spots. A scene with someone the party can talk to sets talk_npc to that person's name and has 2 to 4 talk topics; otherwise talk_npc is null and talk is empty. Fight and ending scenes have empty look and talk, and talk_npc null.
+- Probe labels are imperative and under 60 characters ("Search the lockers", "Ask about the missing boat", "Talk her into opening the gate"). Each has a check (check_kind + check_dc 8 to 15, usually Perception, Investigation, Tech (arcana), History, Nature, Survival or Medicine for Look; Insight, Persuasion, Deception or Intimidation for Talk) and a failure, or no check (both check fields null, failure null) for a plain question a friendly NPC simply answers.
+- Rewards (on success): set_flag that a LATER choice or probe requires_flag (a shortcut, a new way to talk the villain down, an unlocked door); edge, a check kind that gives advantage on the party's next roll of it (knowing the patrol routes gives "stealth"); item, the id of an entry in items; gold (scrip); and a Journal entry (journal_kind "clue" for things that matter in this adventure, "lore" for facts about the world, with journal_text: one plain sentence a player would write down). Every clue must pay off with a set_flag that something later requires, an edge, an item or gold. Lore is its own reward. Use at least three flags or edges that come from Look and Talk.
+- Hidden spots: hidden is a passive Perception number (11 to 15); the spot only appears if someone in the party is that observant. Use one or two in the adventure, rewarding something nice. Otherwise hidden is null.
+- Secrets from the world file, and the adventure's own secrets, go behind checks in Talk topics and hidden or hard Look spots, never in the open scene text.
+- Failures usually cost nothing but the action (failure text says what you get instead: a shrug, static, a wrong guess). A few probes can be risky true: their failure may have damage (dice like "1d4", at most "1d6") or close_topic true (the NPC clams up for the whole party). Only risky probes may have damage.
+- Items (at most three per adventure): id, name, text (one line saying what it is and does), and optionally heal (3 to 10, used on the most hurt party member) or edge. An item with neither is a key or tool that unlocks choices: choices and probes can requires_flag an item id.
+- Unused find fields are null; close_topic is false unless the NPC clams up.`;
 
 function partyBrief(classes: string[], premise: string | null, party: string[]): string {
   const lines = [
@@ -158,6 +198,26 @@ export function toModule(g: Generated, id: string): AdventureModule {
           }
         : undefined,
   });
+  const find = (f: z.infer<typeof FindSchema>): Find => ({
+    text: f.text,
+    ...(f.journal_kind && f.journal_text ? { journal: { kind: f.journal_kind, text: f.journal_text } } : {}),
+    ...(f.set_flag ? { setFlag: f.set_flag } : {}),
+    ...(f.item ? { item: f.item } : {}),
+    ...(f.gold ? { gold: f.gold } : {}),
+    ...(f.edge ? { edge: f.edge } : {}),
+    ...(f.damage ? { damage: f.damage } : {}),
+    ...(f.close_topic ? { closeTopic: true } : {}),
+  });
+  const probe = (p: z.infer<typeof ProbeSchema>): Probe => ({
+    id: p.id,
+    label: p.label,
+    ...(p.check_kind && p.check_dc ? { check: { kind: p.check_kind, dc: p.check_dc } } : {}),
+    ...(p.requires_flag ? { requiresFlag: p.requires_flag } : {}),
+    ...(p.hidden ? { hidden: p.hidden } : {}),
+    ...(p.risky ? { risky: true } : {}),
+    success: find(p.success),
+    ...(p.failure && p.check_kind ? { failure: find(p.failure) } : {}),
+  });
   const scenes: Scene[] = g.scenes.map((s) => ({
     id: s.id,
     title: s.title,
@@ -166,6 +226,8 @@ export function toModule(g: Generated, id: string): AdventureModule {
     lighting: s.lighting,
     text: s.text,
     ending: s.ending ?? undefined,
+    ...(s.look.length ? { look: s.look.map(probe) } : {}),
+    ...(s.talk_npc && s.talk.length ? { talk: { npc: s.talk_npc, topics: s.talk.map(probe) } } : {}),
     fight: s.fight
       ? {
           enemies: s.fight.enemies.map((e) => ({ monster: e.monster, name: e.name || undefined, count: e.count, boss: e.boss || undefined })),
@@ -192,7 +254,13 @@ export function toModule(g: Generated, id: string): AdventureModule {
   }));
   // Story scenes plus room for fights to run 2-3 turns each.
   const fights = scenes.filter((x) => x.fight).length;
-  return { id, title: g.title, blurb: g.blurb, maxTurns: 10 + 2 * fights, start: g.start, scenes };
+  const items = g.items.map((i) => ({
+    id: i.id,
+    name: i.name,
+    text: i.text,
+    ...(i.heal || i.edge ? { use: { ...(i.heal ? { heal: i.heal } : {}), ...(i.edge ? { edge: i.edge } : {}) } } : {}),
+  }));
+  return { id, title: g.title, blurb: g.blurb, maxTurns: 10 + 2 * fights, start: g.start, scenes, ...(items.length ? { items } : {}) };
 }
 
 /** Extra checks for AI adventures on top of the engine's own validator. */
@@ -202,6 +270,11 @@ export function aiChecks(m: AdventureModule): string[] {
   if (fights.length < 2) errs.push(`Needs three fight scenes (two fights and a boss); found ${fights.length}`);
   const bosses = fights.filter((s) => s.fight!.enemies.some((e) => e.boss));
   if (bosses.length !== 1) errs.push(`Exactly one fight must have a boss group; found ${bosses.length}`);
+  errs.push(...deadEnds(m));
+  const playable = m.scenes.filter((s) => !s.fight && !s.ending);
+  const bare = playable.filter((s) => !s.look?.length);
+  if (bare.length) errs.push(`Every playable scene needs 1 to 3 look spots; missing in ${bare.map((s) => s.id).join(", ")}`);
+  if (!playable.some((s) => s.talk)) errs.push("At least one scene needs someone to talk to (talk_npc and talk topics)");
   return errs;
 }
 
@@ -215,13 +288,18 @@ export async function writeAdventure(args: {
   const client = new Anthropic();
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: partyBrief(args.classes, args.premise, args.party ?? []) }];
   for (let attempt = 0; attempt < 2; attempt++) {
-    const response = await client.messages.parse({
-      model: MODEL,
-      max_tokens: 16000,
-      output_config: { effort: "medium", format: zodOutputFormat(GeneratedSchema) },
-      system: SYSTEM,
-      messages,
-    });
+    // Streamed: with Look and Talk, an adventure runs well past what a
+    // single non-streaming request should wait for.
+    const response = await client.messages
+      .stream({
+        model: MODEL,
+        max_tokens: 48000,
+        output_config: { effort: "medium", format: zodOutputFormat(GeneratedSchema) },
+        system: SYSTEM,
+        messages,
+      })
+      .finalMessage();
+    console.log("adventure usage", JSON.stringify(response.usage));
     if (response.stop_reason === "refusal") throw new Error("The AI declined to write this adventure. Try a different premise.");
     if (response.stop_reason === "max_tokens") throw new Error("The adventure came out too long. Try again.");
     const g = response.parsed_output;
