@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/login/actions";
 import type { MusicTheme } from "@/engine/music";
-import { MusicCue, MusicToggle } from "./Music";
+import { MusicCue, MusicVolume } from "./Music";
 
 /**
  * The one screen layout used everywhere: pixel-art banner on top, a title bar
@@ -89,7 +89,7 @@ function GlobalMenu({ items }: { items: { href: string; label: string }[] }) {
         <Link href="/characters/new">New character</Link>
         <Link href="/parties/new">New party</Link>
         <Link href="/join">Join a party</Link>
-        <MusicToggle />
+        <MusicVolume />
         <form action={signOut}>
           <button type="submit">Sign out</button>
         </form>

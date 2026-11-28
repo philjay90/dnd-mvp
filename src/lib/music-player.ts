@@ -4,17 +4,20 @@
  * The music is generated live (see ambient.ts): nothing to download, no loop
  * seams. One theme plays at a time and themes crossfade.
  * Sound starts only after the player's first tap (phones, iOS especially,
- * block sound until then). The on/off choice is remembered on this device.
+ * block sound until then). The volume (High/Medium/Low/Off) is remembered
+ * on this device.
  */
 import type { MusicTheme } from "@/engine/music";
 import { AmbientTheme, createFx, THEMES, type Fx } from "./ambient";
 
-const VOLUME = 0.8;
+export type MusicLevel = "high" | "medium" | "low" | "off";
+export const LEVELS: MusicLevel[] = ["high", "medium", "low", "off"];
+const GAIN: Record<MusicLevel, number> = { high: 0.9, medium: 0.5, low: 0.22, off: 0 };
 const KEY = "music";
 const LOOKAHEAD = 3; // seconds of music scheduled ahead
 const FADE = 3;
 
-type Listener = (on: boolean) => void;
+type Listener = (level: MusicLevel) => void;
 
 let ctx: AudioContext | null = null;
 let fx: Fx | null = null;
@@ -26,13 +29,17 @@ let unlocked = false;
 let listening = false;
 const listeners = new Set<Listener>();
 
-export function musicOn(): boolean {
+export function musicLevel(): MusicLevel {
   try {
-    return localStorage.getItem(KEY) !== "off";
+    const v = localStorage.getItem(KEY);
+    if (v === "off") return "off";
+    return LEVELS.includes(v as MusicLevel) ? (v as MusicLevel) : "medium";
   } catch {
-    return true;
+    return "medium";
   }
 }
+
+const musicOn = () => musicLevel() !== "off";
 
 export function onMusicChange(fn: Listener): () => void {
   listeners.add(fn);
@@ -41,21 +48,28 @@ export function onMusicChange(fn: Listener): () => void {
   };
 }
 
-export function setMusicOn(on: boolean) {
+export function setMusicLevel(level: MusicLevel) {
   try {
-    localStorage.setItem(KEY, on ? "on" : "off");
+    localStorage.setItem(KEY, level);
   } catch {
     /* private browsing: remember for this visit only */
   }
-  listeners.forEach((fn) => fn(on));
-  if (on) unlock(); // the toggle tap itself allows sound
-  else {
+  listeners.forEach((fn) => fn(level));
+  if (level === "off") {
     stopCurrent();
     // Let the fade finish, then let the phone rest.
     setTimeout(() => {
       if (!musicOn()) void ctx?.suspend();
     }, (FADE + 0.5) * 1000);
+    return;
   }
+  if (ctx && master) {
+    const now = ctx.currentTime;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(master.gain.value, now);
+    master.gain.linearRampToValueAtTime(GAIN[level], now + 0.4);
+  }
+  unlock(); // the tap on the control itself allows sound
 }
 
 /** A screen asks for a theme; it starts once music is on and allowed. */
@@ -91,7 +105,7 @@ function unlock() {
     if (!AC) return;
     ctx = new AC();
     master = ctx.createGain();
-    master.gain.value = VOLUME;
+    master.gain.value = GAIN[musicLevel()];
     master.connect(ctx.destination);
     fx = createFx(ctx, master);
   }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { MusicTheme } from "@/engine/music";
-import { musicOn, onMusicChange, setMusicOn, wantTheme } from "@/lib/music-player";
+import { LEVELS, musicLevel, onMusicChange, setMusicLevel, wantTheme, type MusicLevel } from "@/lib/music-player";
 
 /** Tells the shared player which theme this screen wants. Renders nothing. */
 export function MusicCue({ theme }: { theme: MusicTheme }) {
@@ -10,16 +10,31 @@ export function MusicCue({ theme }: { theme: MusicTheme }) {
   return null;
 }
 
-/** "Music: on/off" entry for the global menu. */
-export function MusicToggle() {
-  const [on, setOn] = useState<boolean | null>(null);
+const LABEL: Record<MusicLevel, string> = { high: "H", medium: "M", low: "L", off: "Off" };
+const NAME: Record<MusicLevel, string> = { high: "High", medium: "Medium", low: "Low", off: "Off" };
+
+/** Music volume row for the global menu: High / Medium / Low / Off. */
+export function MusicVolume() {
+  const [level, setLevel] = useState<MusicLevel | null>(null);
   useEffect(() => {
-    setOn(musicOn());
-    return onMusicChange(setOn);
+    setLevel(musicLevel());
+    return onMusicChange(setLevel);
   }, []);
   return (
-    <button type="button" className="gmenu-music" onClick={() => setMusicOn(!musicOn())} aria-pressed={on ?? undefined}>
-      Music: {on === null ? "..." : on ? "ON" : "OFF"}
-    </button>
+    <div className="gmenu-music" role="group" aria-label="Music volume">
+      <span>Music</span>
+      {LEVELS.map((l) => (
+        <button
+          key={l}
+          type="button"
+          aria-label={`Music ${NAME[l]}`}
+          aria-pressed={level === l}
+          className={level === l ? "on" : undefined}
+          onClick={() => setMusicLevel(l)}
+        >
+          {LABEL[l]}
+        </button>
+      ))}
+    </div>
   );
 }
