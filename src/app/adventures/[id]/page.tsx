@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TUTORIAL_ID } from "@/engine/modules/tutorial";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { Screen } from "@/components/Screen";
@@ -56,6 +57,7 @@ export default async function AdventurePage({
   const scene = getScene(adv.module, adv.state.sceneId);
   const log = lastTurn?.log as TurnLog | undefined;
   const finished = adv.status === "finished";
+  const tutorial = adv.module_id === TUTORIAL_ID;
   const status = finished ? ENDING_TITLE[adv.state.ending ?? "neutral"] : `Turn ${adv.turn}/${adv.module.maxTurns}`;
 
   // 1. A turn resolved since this player last looked: show what happened first.
@@ -128,7 +130,16 @@ export default async function AdventurePage({
         ) : undefined
       }
     >
-      {(!finished || scene.ending) && <p>{scene.text}</p>}
+      {(!finished || scene.ending) &&
+        scene.text.split("\n\n").map((para, k) =>
+          para.startsWith("TIP: ") ? (
+            <p key={k} className="tip">
+              <span className="tip-label">TIP</span> {para.slice(5)}
+            </p>
+          ) : (
+            <p key={k}>{para}</p>
+          ),
+        )}
       {fighting && adv.state.fight && <EnemyStatus enemies={adv.state.fight.enemies} />}
       {finished && !scene.ending && (
         <p>
@@ -140,7 +151,11 @@ export default async function AdventurePage({
 
       {finished ? (
         <p>
-          <Link className="btn" href={`/parties/${adv.party_id}`}>Back to the party</Link>
+          {tutorial ? (
+            <Link className="btn" href="/">Find your friends</Link>
+          ) : (
+            <Link className="btn" href={`/parties/${adv.party_id}`}>Back to the party</Link>
+          )}
         </p>
       ) : (
         <>
@@ -171,8 +186,14 @@ export default async function AdventurePage({
             />
           )}
           <p className="dim line">
-            {fighting ? "The fight plays out" : "Turn ends"} when everyone has chosen, or {timeLeft(adv.deadline)}.{" "}
-            <Link className="link" href={`/parties/${adv.party_id}`}>Party</Link>
+            {tutorial ? (
+              "Your choice plays out as soon as you confirm."
+            ) : (
+              <>
+                {fighting ? "The fight plays out" : "Turn ends"} when everyone has chosen, or {timeLeft(adv.deadline)}.{" "}
+                <Link className="link" href={`/parties/${adv.party_id}`}>Party</Link>
+              </>
+            )}
           </p>
         </>
       )}

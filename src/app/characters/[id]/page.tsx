@@ -7,7 +7,8 @@ import { buildCharacter, type CharacterChoices } from "@/engine/character";
 import { cleanLook } from "@/engine/looks";
 import { requireUser } from "@/lib/auth";
 import { nextRepaintAt, REPAINT_COOLDOWN_HOURS } from "@/lib/portraits";
-import { deleteCharacter, repaintPortrait } from "../actions";
+import { deleteCharacter, goAshore, repaintPortrait } from "../actions";
+import { activeTutorial } from "@/lib/tutorial";
 
 export const dynamic = "force-dynamic";
 // Painting a portrait runs in the background after the page responds.
@@ -25,7 +26,7 @@ export default async function CharacterPage({
   const { supabase, user } = await requireUser();
   const { data } = await supabase
     .from("characters")
-    .select("id, owner_id, choices, scars, portrait_url, portrait_status, portrait_updated_at, last_repaint_at")
+    .select("id, owner_id, choices, scars, portrait_url, portrait_status, portrait_updated_at, last_repaint_at, ashore")
     .eq("id", id)
     .maybeSingle();
   if (!data) notFound();
@@ -58,6 +59,14 @@ export default async function CharacterPage({
       {painting && <meta httpEquiv="refresh" content="8" />}
       {data.portrait_status === "failed" && !painting && <p className="error">The last portrait didn&apos;t come out. Try again below.</p>}
       {e && <p className="error" role="alert">{e}</p>}
+      {mine && !data.ashore && (
+        <div className="section">
+          <p>{sheet.name} is still out at the Low Tide, a mile offshore. Reach the shore to join a party.</p>
+          <form action={goAshore.bind(null, data.id)}>
+            <button className="btn" type="submit">{(await activeTutorial(data.id)) ? "Continue to shore" : "Head for shore"}</button>
+          </form>
+        </div>
+      )}
       <SheetView sheet={sheet} scars={data.scars} />
       {mine && (
         <details className="section">

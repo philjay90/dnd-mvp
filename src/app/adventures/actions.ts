@@ -31,13 +31,16 @@ async function beginWith(partyId: string, module: AdventureModule, onStarted?: (
   // Read the party as the signed-in player: this proves they are a member.
   const { data: members } = await supabase
     .from("party_members")
-    .select("user_id, character_id, profiles(display_name), characters(choices, scars)")
+    .select("user_id, character_id, profiles(display_name), characters(choices, scars, ashore)")
     .eq("party_id", partyId);
   if (!members || members.length === 0) redirect("/");
   const { data: comps } = await supabase.from("party_companions").select("companion_id").eq("party_id", partyId);
 
   const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
   if (!members.every((m) => one(m.characters))) redirect(`/parties/${partyId}?e=characters`);
+  if (!members.every((m) => (one(m.characters) as { ashore?: boolean }).ashore)) {
+    redirect(`/parties/${partyId}?e=${encodeURIComponent("Everyone's character has to reach shore first.")}`);
+  }
 
   let id: string;
   try {

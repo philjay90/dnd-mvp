@@ -37,6 +37,8 @@ export interface Monster {
 export const MONSTERS: Monster[] = [
   // SRD Giant Rat
   { id: "scav_drone", name: "Scav Drone", xp: 25, ac: 13, hp: 7, toHit: 5, damage: "1d4+3", damageType: "slashing", attacks: 1, attackName: "slices", dexSave: 3, machine: true, blurb: "A buzzing scrap-picker drone with cutting arms. Comes in swarms." },
+  // SRD Giant Crab (used by the tutorial)
+  { id: "reef_crab", name: "Reef Crab", xp: 25, ac: 15, hp: 13, toHit: 3, damage: "1d8+1", damageType: "bludgeoning", attacks: 1, attackName: "pinches", dexSave: 2, blurb: "A crab the size of a car, grown huge on the bay's war-wreck runoff." },
   // SRD Bandit
   { id: "raider", name: "Raider", xp: 25, ac: 12, hp: 11, toHit: 3, damage: "1d6+1", damageType: "slashing", attacks: 1, attackName: "slashes", dexSave: 1, blurb: "A river pirate with a machete and nothing to lose." },
   // SRD Cultist

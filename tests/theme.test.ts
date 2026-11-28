@@ -7,6 +7,7 @@ import { PLANS } from "../src/engine/combat";
 import { COMPANIONS } from "../src/engine/companions";
 import { PREMADES } from "../src/engine/character";
 import { DEAD_SIGNAL } from "../src/engine/modules/dead-signal";
+import { TUTORIAL } from "../src/engine/modules/tutorial";
 
 /** Everything a player can read, minus internal ids and the rules-source notes. */
 function visibleText(x: unknown): string[] {
@@ -23,7 +24,7 @@ const FANTASY = /\b(spells?|magic|wizard|cleric|fighter|rogue|elf|elves|dwarf|or
 
 describe("sci-fi theme", () => {
   it("shows no fantasy words to players", () => {
-    const all = visibleText([CLASSES, SPECIES, BACKGROUNDS, FEATS, MONSTERS, PLANS, COMPANIONS, PREMADES, DEAD_SIGNAL]);
+    const all = visibleText([CLASSES, SPECIES, BACKGROUNDS, FEATS, MONSTERS, PLANS, COMPANIONS, PREMADES, DEAD_SIGNAL, TUTORIAL]);
     expect(all.filter((t) => FANTASY.test(t))).toEqual([]);
   });
 });

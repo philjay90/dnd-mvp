@@ -29,7 +29,9 @@ export async function joinParty(_: PartyFormState, form: FormData): Promise<Part
 export async function chooseCharacterFrom(partyId: string, form: FormData) {
   const { supabase } = await requireUser();
   const characterId = String(form.get("character") ?? "");
-  if (characterId) await supabase.rpc("choose_party_character", { p: partyId, c: characterId });
+  // Characters still at sea (tutorial not done) can't take a seat yet.
+  const { data: ch } = await supabase.from("characters").select("ashore").eq("id", characterId).maybeSingle();
+  if (characterId && ch?.ashore) await supabase.rpc("choose_party_character", { p: partyId, c: characterId });
   redirect(`/parties/${partyId}`);
 }
 

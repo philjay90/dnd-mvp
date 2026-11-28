@@ -3,6 +3,7 @@ import { buildCharacter, type CharacterChoices } from "@/engine/character";
 import { getCompanion, type Personality } from "@/engine/companions";
 import { newState, resolveTurn, type AdventureModule, type AdventureState, type Seat, type TurnLog } from "@/engine/adventure";
 import { supabaseAdmin } from "./supabase/admin";
+import { TUTORIAL_ID } from "@/engine/modules/tutorial";
 
 export const TURN_HOURS = 48;
 
@@ -19,7 +20,7 @@ export interface SeatRecord {
   scars?: number;
 }
 
-/** Each scar costs 1 max HP, up to 5. TODO(phil): confirm this is the penalty you want. */
+/** Each scar costs 1 max HP, up to 5 (confirmed by Phil 2026-11-28). */
 export const MAX_SCAR_PENALTY = 5;
 
 export interface AdventureRow {
@@ -140,6 +141,12 @@ export async function maybeResolve(adventureId: string): Promise<boolean> {
   if (!updated || updated.length === 0) return false;
   await admin.from("adventure_turns").insert({ adventure_id: adv.id, turn: log.turn, log });
 
+  // The tutorial is over: every ending puts the character ashore, with no scars.
+  if (state.finished && adv.module_id === TUTORIAL_ID) {
+    const ids = adv.seats.flatMap((s) => (s.characterId ? [s.characterId] : []));
+    if (ids.length) await admin.from("characters").update({ ashore: true }).in("id", ids);
+    return true;
+  }
   // The adventure is over: everyone who was knocked out keeps a scar.
   if (state.finished) {
     for (const seat of adv.seats) {

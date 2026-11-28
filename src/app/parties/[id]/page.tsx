@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Choices, Screen } from "@/components/Screen";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buildCharacter, type CharacterChoices } from "@/engine/character";
@@ -25,15 +25,20 @@ export default async function PartyPage({
   const { id } = await params;
   const { e } = await searchParams;
   const { supabase, user } = await requireUser();
-  const { data: party } = await supabase.from("parties").select("id, name, invite_code").eq("id", id).maybeSingle();
+  const { data: party } = await supabase.from("parties").select("id, name, invite_code, solo").eq("id", id).maybeSingle();
   if (!party) notFound();
+  // A hidden one-person party only holds a character's get-to-shore tutorial.
+  if (party.solo) redirect("/");
 
   const { data: members } = await supabase
     .from("party_members")
     .select("user_id, character_id, joined_at, profiles(display_name), characters(name, choices, portrait_url)")
     .eq("party_id", id)
     .order("joined_at");
-  const { data: myChars } = await supabase.from("characters").select("id, name").eq("owner_id", user.id).order("created_at");
+  const { data: allMine } = await supabase.from("characters").select("id, name, ashore").eq("owner_id", user.id).order("created_at");
+  // Only characters who have made it ashore (finished the tutorial) can join a party.
+  const myChars = (allMine ?? []).filter((c) => c.ashore);
+  const atSea = (allMine ?? []).filter((c) => !c.ashore);
 
   const { data: compRows } = await supabase
     .from("party_companions")
@@ -94,7 +99,15 @@ export default async function PartyPage({
         options={myChars.map((c) => ({ id: c.id, title: c.name }))}
       />
     ) : (
-      <p><Link className="link" href="/characters/new">Create a character first</Link></p>
+      <p>
+        {atSea.length ? (
+          <>
+            <Link className="link" href={`/characters/${atSea[0].id}`}>{atSea[0].name}</Link> is still out at the Low Tide. Get them ashore first.
+          </>
+        ) : (
+          <Link className="link" href="/characters/new">Create a character first</Link>
+        )}
+      </p>
     );
 
   return (

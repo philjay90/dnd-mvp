@@ -22,7 +22,7 @@ export default async function Home() {
   if (!data.user) {
     return (
       <Screen title="Groundside" status="v0.1" menu={false}>
-        <p>The Low Tide: a floating bar moored in a warm tropical bay, lanterns on the water, a dead war machine rusting in the shallows. Somewhere in the back, a group of friends is plotting something foolish.</p>
+        <p>The Low Tide: a floating bar moored a mile out in a warm tropical bay, lanterns on the water, the shore a string of lights on the horizon. Somewhere in the back, a group of friends is plotting something foolish.</p>
         <p className="dim">Up to four players. One move every couple of days. No game master: the game runs itself.</p>
         <Choices>
           <li><Link href="/login">Sign in</Link></li>
@@ -32,11 +32,13 @@ export default async function Home() {
     );
   }
 
-  const [{ data: profile }, { data: chars }, { data: parties }] = await Promise.all([
+  const [{ data: profile }, { data: chars }, { data: partyRows }] = await Promise.all([
     supabase.from("profiles").select("display_name").eq("id", data.user.id).single(),
-    supabase.from("characters").select("id, name, choices, portrait_url").eq("owner_id", data.user.id).order("created_at"),
-    supabase.from("party_members").select("party_id, parties(name)").eq("user_id", data.user.id),
+    supabase.from("characters").select("id, name, choices, portrait_url, ashore").eq("owner_id", data.user.id).order("created_at"),
+    supabase.from("party_members").select("party_id, parties(name, solo)").eq("user_id", data.user.id),
   ]);
+  // Hidden one-person parties only hold get-to-shore tutorials.
+  const parties = (partyRows ?? []).filter((p) => !(Array.isArray(p.parties) ? p.parties[0] : p.parties as { solo?: boolean } | null)?.solo);
 
   return (
     <Screen title="The Low Tide" status={profile?.display_name ?? ""}>
@@ -51,7 +53,7 @@ export default async function Home() {
                 <Portrait url={c.portrait_url} name={c.name} classId={(c.choices as { classId: string }).classId} size={36} />
                 <span>
                   {c.name}
-                  <span className="sub">{describe(c.choices)}</span>
+                  <span className="sub">{describe(c.choices)}{c.ashore ? "" : " · still at sea"}</span>
                 </span>
               </Link>
             </li>

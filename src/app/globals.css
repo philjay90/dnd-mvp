@@ -356,3 +356,7 @@ details.section[open] > summary::before { content: "\25BC  "; }
 .art-fill { aspect-ratio: 4 / 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
   line-height: 1.15; background: #050505; }
 .art-fill .big-initial { font-size: 5em; line-height: 1; }
+
+/* Tutorial hints inside scene text. */
+.tip { border-left: 3px solid var(--cleric); padding-left: 8px; color: #d8d0a8; font-size: 0.9em; }
+.tip-label { color: var(--cleric); font-weight: bold; }

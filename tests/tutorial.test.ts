@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { buildCharacter, PREMADES } from "../src/engine/character";
+import { getScene, newState, optionsFor, resolveTurn, validateModule, type Seat } from "../src/engine/adventure";
+import { TUTORIAL } from "../src/engine/modules/tutorial";
+
+describe("get-to-shore tutorial", () => {
+  it("is a valid module for one player", () => {
+    expect(validateModule(TUTORIAL, 1)).toEqual([]);
+  });
+
+  it("every class reaches an ending in time, and the crab fight is usually won (losing is harmless here)", () => {
+    for (const p of PREMADES) {
+      const seats: Seat[] = [{ id: "u:me", sheet: buildCharacter(p) }];
+      let wins = 0;
+      const games = 200;
+      for (let g = 0; g < games; g++) {
+        let state = newState(TUTORIAL, seats);
+        let turns = 0;
+        const seen = new Set<string>();
+        while (!state.finished) {
+          const scene = getScene(TUTORIAL, state.sceneId);
+          seen.add(scene.id);
+          const options = optionsFor(scene, state, seats[0]);
+          // In the fight, play like a real player (attack rather than only defend).
+          const pick = scene.fight ? (options.find((o) => o.id !== "defend") ?? options[0]) : options[(g + turns) % options.length];
+          state = resolveTurn({ module: TUTORIAL, state, seats, votes: [{ seatId: "u:me", choiceId: pick.id }], seed: `${p.name}${g}t${turns}` }).state;
+          turns++;
+          expect(turns).toBeLessThanOrEqual(TUTORIAL.maxTurns);
+        }
+        expect(seen.has("fight")).toBe(true); // everyone practises combat
+        if (state.ending === "victory") wins++;
+      }
+      expect(wins / games, `${p.name} win rate`).toBeGreaterThan(0.75);
+    }
+  });
+
+  it("only shows each class its own private choice", () => {
+    const deck = getScene(TUTORIAL, "deck");
+    for (const p of PREMADES) {
+      const seat = { id: "u:me", sheet: buildCharacter(p) };
+      const ids = optionsFor(deck, newState(TUTORIAL, [seat]), seat).map((o) => o.id);
+      expect(ids).toContain(p.classId);
+      expect(ids.filter((i) => ["fighter", "rogue", "cleric", "wizard"].includes(i))).toHaveLength(1);
+    }
+  });
+});

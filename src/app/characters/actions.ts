@@ -7,6 +7,7 @@ import { cleanLook, LOOK_CATEGORIES } from "@/engine/looks";
 import { requireUser } from "@/lib/auth";
 import { claimPortrait, runPortrait } from "@/lib/portraits";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { startTutorial } from "@/lib/tutorial";
 
 export async function createCharacter(choices: CharacterChoices): Promise<{ error: string }> {
   const { supabase, user } = await requireUser();
@@ -33,7 +34,27 @@ export async function createCharacter(choices: CharacterChoices): Promise<{ erro
     .single();
   if (error) return { error: "Couldn't save your character. Try again." };
   if ((await claimPortrait(data.id, user.id, true)).ok) after(() => runPortrait(data.id, clean));
-  redirect(`/characters/${data.id}`);
+  // Every new character starts on the Low Tide and has to reach shore first.
+  const advId = await beginShore(data.id, user.id, sheet.name, clean).catch((e) => {
+    console.error("tutorial start failed", e);
+    return null;
+  });
+  redirect(advId ? `/adventures/${advId}` : `/characters/${data.id}`);
+}
+
+async function beginShore(characterId: string, userId: string, name: string, choices: CharacterChoices): Promise<string> {
+  const admin = supabaseAdmin();
+  const { data: profile } = admin ? await admin.from("profiles").select("display_name").eq("id", userId).maybeSingle() : { data: null };
+  return startTutorial({ userId, displayName: profile?.display_name ?? "You", characterId, characterName: name, choices });
+}
+
+/** The character sheet's "Head for shore" button (or continue a tutorial in progress). */
+export async function goAshore(characterId: string) {
+  const { supabase, user } = await requireUser();
+  const { data: ch } = await supabase.from("characters").select("id, owner_id, name, choices, ashore").eq("id", characterId).maybeSingle();
+  if (!ch || ch.owner_id !== user.id || ch.ashore) redirect(`/characters/${characterId}`);
+  const advId = await beginShore(ch.id, user.id, ch.name, ch.choices as CharacterChoices);
+  redirect(`/adventures/${advId}`);
 }
 
 /** Change a character's look and repaint the portrait (once per character every 72 hours). */
