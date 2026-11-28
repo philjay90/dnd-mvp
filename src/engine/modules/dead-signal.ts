@@ -15,9 +15,9 @@ export const DEAD_SIGNAL: AdventureModule = {
       id: "tavern",
       title: "The Low Tide",
       art: "/art/bar.png",
-      lighting: "indoor, a tiny noodle counter inside a submarine hull, night, warm paper lanterns, rain on the hull, no sky",
+      lighting: "indoor, a tiny noodle counter inside a sleek white submarine hull, night, warm paper lanterns, rain on the hull, no sky",
       text:
-        "Monsoon rain drums on the rusted hull of the Low Tide, the half-sunk old submarine turned floating bar, moored a mile out in the bay off Lam Rua. Auntie Bao, the owner, sets bowls of noodles on the four-stool counter and turns down her crackling old radio. She came out here to get away from the world's machines, and now they've followed her. \"You heard it. The ping. From under the old dam reservoir upriver. And every night something new walks out of the water. Folk are leaving the village. Make it stop and I'll pay. Cash, not your blinking chips.\" A drunk ex-technician snores in a hammock, a keycard hanging from his lanyard.",
+        "Monsoon rain drums on the smooth white hull of the Low Tide, the half-sunk old submarine turned floating bar, moored a mile out in the bay off Lam Rua. Auntie Bao, the owner, sets bowls of noodles on the four-stool counter and turns down her crackling old radio. She came out here to get away from the world's machines, and now they've followed her. \"You heard it. The ping. From under the old dam reservoir upriver. And every night something new walks out of the water. Folk are leaving the village. Make it stop and I'll pay. Cash, not your blinking chips.\" A drunk ex-technician snores in a hammock, a keycard hanging from his lanyard.",
       choices: [
         { id: "ask", label: "Ask the locals what they know", tags: ["curious", "cautious", "kind"],
           check: { kind: "insight", dc: 10, who: "best" },
@@ -39,7 +39,7 @@ export const DEAD_SIGNAL: AdventureModule = {
       id: "road",
       title: "The Paddy Road",
       art: "/art/paddies.png",
-      lighting: "outdoor flooded rice paddies, night, rain, a huge rusted war machine silhouette against the sky",
+      lighting: "outdoor flooded rice paddies, night, rain, a huge silent war machine silhouette against the sky",
       text: "Past the stilt houses, the raised path to the reservoir splits. The main path winds past the old wreck yard at the jungle's edge. A shortcut cuts straight across paddies poisoned by leaking war-surplus drums. Out over the water, small lights drift and bob.",
       choices: [
         { id: "main", label: "Take the main track past the wreck yard", tags: ["cautious", "kind"],
@@ -96,7 +96,7 @@ export const DEAD_SIGNAL: AdventureModule = {
       title: "The Pump Station",
       art: "/art/paddies.png",
       lighting: "outdoor dam reservoir in the jungle hills, night, rain, black water",
-      text: "The old pump station sits half-sunk in black water. Through the murk you can see a flooded intake pipe leading down, and a rusted blast door with a card reader. Somewhere below, the beacon pings once.",
+      text: "The old pump station sits half-sunk in black water. Through the murk you can see a flooded intake pipe leading down, and a heavy blast door with a card reader. Somewhere below, the beacon pings once.",
       choices: [
         { id: "swim", label: "Dive in and swim down the intake", tags: ["bold"],
           check: { kind: "athletics", dc: 13, who: "all" },

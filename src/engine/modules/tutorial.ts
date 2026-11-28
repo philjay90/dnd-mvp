@@ -22,7 +22,7 @@ export const TUTORIAL: AdventureModule = {
       id: "deck",
       title: "The Low Tide",
       art: "/art/bar.png",
-      lighting: "indoor, a tiny noodle counter inside a submarine hull, morning, warm lantern light, no sky",
+      lighting: "indoor, a tiny noodle counter inside a sleek white submarine hull, morning, warm lantern light, no sky",
       text:
         "You wake in a hammock on the deck of the Low Tide, a half-sunk old submarine turned floating bar, moored a mile out in the bay. Solar-panel rafts bob on ropes beside it. The lights of Lam Rua twinkle on the far shore, and the last ferry is a dot on the water. Inside, at the four-stool noodle counter, Auntie Bao stirs a pot over charcoal while an old valve radio crackles. She owns the place, and there isn't a screen on board. \"Morning, sleepyhead. Soup's hot.\" She points her ladle at the shore. \"Want to go back to all that noise? You'll need a boat. I like you, but nobody here gets anything for free. Not anymore.\"\n\nTIP: Tick a choice, then press the button below to confirm. Choices with a dice number need a roll: your skills are added to it. With friends, the party votes and the majority wins.",
       choices: [
@@ -55,9 +55,9 @@ export const TUTORIAL: AdventureModule = {
       title: "Rafa's Workshop",
       music: "underground",
       art: "/art/workshop.png",
-      lighting: "cramped workshop inside a boat hull, night, a single work lamp",
+      lighting: "indoor, a tidy workshop inside a white submarine hull, night, a single warm work lamp, no sky",
       text:
-        "Down in the old engine room, Rafa, a Facer mechanic with a patient human face and oil to the elbows, sits among half-built boats. \"A motor skiff? I can rig one, if someone brings me a battery. Otherwise you can help me lash together a raft and paddle.\" Shelves of junk climb the walls, and an old diving suit hangs in the corner.\n\nTIP: The game remembers what you did earlier. Some choices only appear because of something you found or did. The one marked with your class only you can see.",
+        "Down in the old engine room, Rafa, a Facer mechanic with a patient human face and oil to the elbows, sits among half-built boats in a bright, tidy bay of curved white panels. \"A motor skiff? I can rig one, if someone brings me a battery. Otherwise you can help me lash together a raft and paddle.\" Shelves of parts line the walls, and an old diving suit hangs in the corner.\n\nTIP: The game remembers what you did earlier. Some choices only appear because of something you found or did. The one marked with your class only you can see.",
       choices: [
         { id: "battery", label: "Hand Rafa the battery", requiresFlag: "battery", tags: ["bold", "cautious"],
           success: { text: "Rafa wires it into a battered skiff. The motor coughs, then purrs. \"Go on, then.\"", goto: "launch", effects: { setFlag: "skiff" } } },
@@ -70,7 +70,7 @@ export const TUTORIAL: AdventureModule = {
         { id: "search", label: "Poke around the junk shelves", tags: ["curious", "greedy"],
           check: { kind: "perception", dc: 11, who: "best" },
           success: { text: "Tucked in the diving suit's chest pocket: a sealed stim pen, still good. It's yours now.", goto: "shelves", effects: { setFlag: "stim" } },
-          failure: { text: "Rusty bolts, a broken radio, a jar of something that moves. Nothing useful.", goto: "shelves" } },
+          failure: { text: "Loose bolts, a broken radio, a jar of something that moves. Nothing useful.", goto: "shelves" } },
       ],
     },
     {
@@ -78,7 +78,7 @@ export const TUTORIAL: AdventureModule = {
       title: "Rafa's Workshop",
       music: "underground",
       art: "/art/workshop.png",
-      lighting: "cramped workshop inside a boat hull, night, a single work lamp",
+      lighting: "indoor, a tidy workshop inside a white submarine hull, night, a single warm work lamp, no sky",
       text: "Rafa raises an eyebrow. \"Done poking around? Then let's get you on the water.\"\n\nTIP: Being curious pays off. Searching, reading and asking questions often turns up useful things.",
       choices: [
         { id: "battery", label: "Hand Rafa the battery", requiresFlag: "battery", tags: ["bold", "cautious"],
@@ -150,7 +150,7 @@ export const TUTORIAL: AdventureModule = {
       title: "Lam Rua Landing",
       art: "/art/paddies.png",
       ending: "victory",
-      text: "You step onto the beach at Lam Rua. Behind you, the Low Tide glows far out on the bay. Ahead, the paddies, the jungle and the rusting war machines. You're ready. Find your friends and start an adventure.",
+      text: "You step onto the beach at Lam Rua. Behind you, the Low Tide glows far out on the bay. Ahead, the paddies, the jungle and the silent old war machines. You're ready. Find your friends and start an adventure.",
       choices: [],
     },
     {

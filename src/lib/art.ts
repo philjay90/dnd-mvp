@@ -9,7 +9,7 @@ import { supabaseAdmin } from "./supabase/admin";
 const API = "https://api.retrodiffusion.ai/v2/inferences";
 const STYLE = "rd_plus__retro"; // about $0.06 per image
 const STYLE_PREFIX =
-  "detailed retro pixel art game background, side view of a location, gritty near-future sci-fi in a humid tropical Southeast Asian setting, worn patched technology, strong silhouettes, limited palette, no people in the foreground, ";
+  "detailed retro pixel art game background, side view of a location, clean retro-futuristic sci-fi in a tropical Southeast Asian setting, sleek smooth white and glass technology with soft rounded shapes, calm and uncluttered, soft light, strong silhouettes, limited palette, no people in the foreground, ";
 /** 32x1 PNG of our palette (same colours as the art test). */
 const PALETTE_PNG_B64 =
   "iVBORw0KGgoAAAANSUhEUgAAACAAAAABCAIAAAAw6DswAAAAaUlEQVR4nGNkYGDg55bj4ZfhFzUUVLCVN9AzNZXyNOF30lBU4Jc1FFCyFZa20FDz3lCkIsqlLc2npyZiaKwobWLNLWsjYOYioCAgbSBgYCZgp6GwyXyVnzi3gwm3uJ8Ag4WCddSbgIAQAKV5ELBKQOASAAAAAElFTkSuQmCC";

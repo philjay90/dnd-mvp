@@ -37,7 +37,7 @@ export const LOOK_CATEGORIES: LookCategory[] = [
       { id: "olive", label: "Olive", prompt: "olive skin" },
       { id: "brown", label: "Brown", prompt: "brown skin" },
       { id: "dark", label: "Dark", prompt: "dark brown skin" },
-      { id: "sunburnt", label: "Sunburnt", prompt: "sunburnt, dusty skin" },
+      { id: "sunburnt", label: "Sunburnt", prompt: "sunburnt skin" },
       { id: "synthetic", label: "Synthetic", prompt: "smooth synthetic skin with faint seams" },
     ],
   },
@@ -50,7 +50,7 @@ export const LOOK_CATEGORIES: LookCategory[] = [
       { id: "long", label: "Long", prompt: "long hair" },
       { id: "braids", label: "Braids", prompt: "braided hair" },
       { id: "undercut", label: "Undercut", prompt: "undercut hair with shaved sides" },
-      { id: "messy", label: "Messy", prompt: "messy unwashed hair" },
+      { id: "messy", label: "Messy", prompt: "messy hair" },
       { id: "hood", label: "Hood", prompt: "wearing a dusty hood" },
     ],
   },
@@ -78,7 +78,7 @@ export const LOOK_CATEGORIES: LookCategory[] = [
       { id: "eye", label: "Cyber eye", prompt: "one glowing cybernetic eye" },
       { id: "jaw", label: "Metal jaw", prompt: "a scratched metal jaw plate" },
       { id: "mask", label: "Rebreather", prompt: "a rebreather mask over the mouth" },
-      { id: "goggles", label: "Goggles", prompt: "dusty goggles pushed up on the forehead" },
+      { id: "goggles", label: "Goggles", prompt: "goggles pushed up on the forehead" },
     ],
   },
   {
@@ -102,9 +102,9 @@ export const LOOK_CATEGORIES: LookCategory[] = [
       { id: "olive", label: "Olive drab", prompt: "olive drab" },
       { id: "navy", label: "Navy", prompt: "faded navy" },
       { id: "black", label: "Black", prompt: "black" },
-      { id: "ochre", label: "Ochre", prompt: "dusty ochre" },
+      { id: "ochre", label: "Ochre", prompt: "warm ochre" },
       { id: "orange", label: "Hi-vis", prompt: "faded hi-vis orange" },
-      { id: "white", label: "White", prompt: "grubby white" },
+      { id: "white", label: "White", prompt: "clean white" },
     ],
   },
 ];
@@ -132,10 +132,10 @@ export function cleanLook(raw: unknown, c: Pick<CharacterChoices, "speciesId" | 
 }
 
 const CLASS_OUTFIT: Record<string, [noun: string, outfit: string]> = {
-  fighter: ["exo soldier", "a battered powered exoskeleton frame bolted over armour plates"],
-  rogue: ["smuggler", "a patched padded jacket with a scarf and many pockets"],
-  cleric: ["field medic", "a worn armoured vest with a medical cross and a nanite injector pack"],
-  wizard: ["hacker", "a hooded work jacket with cables, a wrist terminal and a headset"],
+  fighter: ["exo soldier", "a sleek powered exoskeleton frame over smooth armour plates"],
+  rogue: ["smuggler", "a padded utility jacket with a scarf and many pockets"],
+  cleric: ["field medic", "a smooth armoured vest with a medical cross and a nanite injector pack"],
+  wizard: ["hacker", "a hooded jacket with neat cables, a wrist terminal and a headset"],
 };
 
 const SPECIES_LOOK: Record<string, [noun: string, detail: string]> = {
@@ -143,7 +143,7 @@ const SPECIES_LOOK: Record<string, [noun: string, detail: string]> = {
   facer: ["android", "an android with a lifelike human face, thin seams at the jaw and temples, a jointed metal neck"],
   augment: ["cyborg", "cybernetic implants and replacement metal parts"],
   heavy: ["giant labourer", "a towering, heavily muscled gene-modified human"],
-  scrapper: ["slum survivor", "tough and wiry with dirt and old burns"],
+  scrapper: ["slum survivor", "tough and wiry with old burn scars"],
   rigged: ["weaponised cyborg", "a glowing weapon emitter built into the chest and armour plating under the skin"],
 };
 
@@ -153,11 +153,11 @@ export function portraitPrompt(c: CharacterChoices & { look?: Look }): string {
   const opt = (cat: LookCategory["id"]) =>
     LOOK_CATEGORIES.find((x) => x.id === cat)!.options.find((o) => o.id === look[cat])!.prompt;
   const [noun, detail] = SPECIES_LOOK[c.speciesId] ?? [c.speciesId, ""];
-  const [role, outfit] = CLASS_OUTFIT[c.classId] ?? ["drifter", "worn work clothes"];
+  const [role, outfit] = CLASS_OUTFIT[c.classId] ?? ["drifter", "simple work clothes"];
   const hair = look.hair === "bald" || look.hair === "hood" ? opt("hair") : `${opt("hairColor")} ${opt("hair")}`;
   const who = `${noun} ${role}`;
   return [
-    `head and shoulders portrait of ${/^[aeiou]/.test(who) ? "an" : "a"} ${who}, gritty near-future sci-fi`,
+    `head and shoulders portrait of ${/^[aeiou]/.test(who) ? "an" : "a"} ${who}, clean retro-futuristic sci-fi, soft light`,
     detail || null,
     `${AGE_STEPS[look.age]}, ${BUILD_STEPS[look.build]} build`,
     opt("skin"),
