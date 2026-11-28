@@ -28,6 +28,10 @@ describe("scene music", () => {
     expect(pick("The Low Tide")).toBe("public");
     expect(pick("Flooded Corridor")).toBe("underground");
     expect(pick("The Warden")).toBe("fight");
-    expect(TUTORIAL.scenes.map(sceneMusic)).not.toContain("underground");
+    const tut = (id: string) => sceneMusic(TUTORIAL.scenes.find((s) => s.id === id)!);
+    expect(tut("deck")).toBe("public");
+    expect(tut("workshop")).toBe("underground");
+    expect(tut("shelves")).toBe("underground");
+    expect(sceneMusic({ title: "Hold", lighting: "a cramped engine room below decks" })).toBe("underground");
   });
 });
