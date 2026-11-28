@@ -53,6 +53,7 @@ export const TUTORIAL: AdventureModule = {
     {
       id: "workshop",
       title: "Rafa's Workshop",
+      music: "underground",
       art: "/art/workshop.png",
       lighting: "cramped workshop inside a boat hull, night, a single work lamp",
       text:
@@ -75,6 +76,7 @@ export const TUTORIAL: AdventureModule = {
     {
       id: "shelves",
       title: "Rafa's Workshop",
+      music: "underground",
       art: "/art/workshop.png",
       lighting: "cramped workshop inside a boat hull, night, a single work lamp",
       text: "Rafa raises an eyebrow. \"Done poking around? Then let's get you on the water.\"\n\nTIP: Being curious pays off. Searching, reading and asking questions often turns up useful things.",
