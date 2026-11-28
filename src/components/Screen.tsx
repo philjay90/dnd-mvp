@@ -6,8 +6,9 @@ import { signOut } from "@/app/login/actions";
  * The one screen layout used everywhere: pixel-art banner on top, a title bar
  * with the location, status and the global MENU, then the text box.
  *
- * The art is always shown full size. `overlay` puts a pop-up window (dice,
- * story text, party status) on top of the art.
+ * The art is always shown full size and never covered. `overlay` (dice,
+ * turn results, party status) takes the place of the text box while it is
+ * open, so its buttons sit low on the screen, within thumb reach.
  */
 export function Screen({
   art = "/art/bar.png",
@@ -42,24 +43,20 @@ export function Screen({
         {artContent ? (
           <div className="banner">
             <div className="art-fill">{artContent}</div>
-            {overlay}
           </div>
         ) : art ? (
           <div className={`banner${artFit === "contain" ? " contain" : ""}`}>
             {/* Pixel art is tiny (192x144); the browser scales it up without smoothing. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={art} alt={artAlt} width={192} height={144} />
-            {overlay}
           </div>
-        ) : (
-          overlay
-        )}
+        ) : null}
         <div className="titlebar">
           <span className="t-title">{title}</span>
           {status && <span className="t-status">{status}</span>}
           {menu && <GlobalMenu items={menuItems} />}
         </div>
-        <div className="panel">{children}</div>
+        <div className={`panel${overlay ? " panel-modal" : ""}`}>{overlay ?? children}</div>
       </div>
     </main>
   );

@@ -375,3 +375,12 @@ details.section[open] > summary::before { content: "\25BC  "; }
 .pb-val { text-align: center; font-size: 1.15em; }
 .pb-final { text-align: right; white-space: nowrap; font-size: 0.9em; }
 .pb-bonus { color: var(--ok, #8ee68e); font-size: 0.85em; }
+
+/* Pop-ups live in the text box under the art (thumb reach), not over it. */
+.panel-modal { display: flex; flex-direction: column; min-height: 52vh; min-height: 52dvh; }
+.panel-modal .art-modal { position: static; inset: auto; z-index: auto; background: none; padding: 0; flex: 1; display: flex; }
+.panel-modal .art-modal-box { flex: 1; }
+.panel-modal .art-modal-body { overflow: visible; }
+.panel-modal .art-modal-foot { position: sticky; bottom: 0; background: rgba(8, 10, 8, 0.97); padding: 8px 6px; }
+.panel-modal .art-modal-foot button, .panel-modal .art-modal-foot a.btnlike { min-height: 48px; padding: 6px 20px; font-size: 1.05em; }
+.panel-modal .dice-stage { min-height: 9em; }
