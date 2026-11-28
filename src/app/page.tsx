@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Choices, Screen } from "@/components/Screen";
 import { Portrait } from "@/components/Portrait";
 import { supabaseServer } from "@/lib/supabase/server";
-import { signOut } from "./login/actions";
 import { SPECIES } from "@/engine/srd/species";
 import { CLASSES } from "@/engine/srd/classes";
 
@@ -60,7 +59,7 @@ export default async function Home() {
           ))}
         </Choices>
       ) : (
-        <p className="dim">None yet.</p>
+        <p className="dim">None yet. <Link className="link" href="/characters/new">Create one</Link></p>
       )}
 
       <h2 id="parties">Your parties</h2>
@@ -73,18 +72,12 @@ export default async function Home() {
           ))}
         </Choices>
       ) : (
-        <p className="dim">You are not in a party yet.</p>
+        <p className="dim">
+          Not in a party yet. <Link className="link" href="/parties/new">Start one</Link> or{" "}
+          <Link className="link" href="/join">join with a code</Link>.
+        </p>
       )}
 
-      <h2>Actions</h2>
-      <Choices>
-        <li><Link href="/characters/new">Create a character</Link></li>
-        <li><Link href="/parties/new">Start a new party</Link></li>
-        <li><Link href="/join">Join a friend&apos;s party with a code</Link></li>
-      </Choices>
-      <form action={signOut}>
-        <button className="linkbtn" type="submit">Sign out</button>
-      </form>
     </Screen>
   );
 }

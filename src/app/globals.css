@@ -360,3 +360,8 @@ details.section[open] > summary::before { content: "\25BC  "; }
 /* Tutorial hints inside scene text. */
 .tip { border-left: 3px solid var(--cleric); padding-left: 8px; color: #d8d0a8; font-size: 0.9em; }
 .tip-label { color: var(--cleric); font-weight: bold; }
+
+/* Builder details box: a picture beside the text. */
+.desc-row { display: flex; gap: 8px; align-items: flex-start; }
+.desc-img { flex: none; width: 72px; height: 72px; image-rendering: pixelated; border: 2px solid var(--line); border-radius: 4px; }
+.desc-line { margin-top: 4px; }

@@ -26,6 +26,8 @@ export interface Species {
   /** The SRD species whose rules this uses. */
   rules: string;
   blurb: string;
+  /** What they look like, for the builder. */
+  looks: string;
   speed: number;
   darkvision: number;
   size: "Small" | "Medium" | "Small or Medium";
@@ -48,6 +50,7 @@ export const SPECIES: Species[] = [
     blurb: "Flesh and blood, nothing added. Adaptable and stubborn. Gets an extra skill and an extra feat.",
     speed: 30,
     darkvision: 0,
+    looks: "Ordinary people, sun-browned and rain-soaked, in patched clothes with maybe one cheap gadget.",
     size: "Small or Medium",
     skill: "insight",
     originFeat: "tough",
@@ -64,6 +67,7 @@ export const SPECIES: Species[] = [
     blurb: "A machine built with a human face. Thinks fast, never sleeps, and is not always sure what it feels.",
     speed: 30,
     darkvision: 60,
+    looks: "A person-shaped machine with a lifelike human face. Up close: thin seams at the jaw and temples, a jointed metal neck, eyes that blink a little too evenly.",
     size: "Medium",
     skill: "perception",
     traits: [
@@ -86,6 +90,7 @@ export const SPECIES: Species[] = [
     blurb: "Part human, part replacement parts. Filtered lungs, plated bones, eyes that see in the dark.",
     speed: 30,
     darkvision: 120,
+    looks: "Human, with parts swapped out: a glowing cyber eye, a metal arm or jaw, plating under the skin and a breathing filter at the throat.",
     size: "Medium",
     hpPerLevel: 1,
     traits: [
@@ -100,6 +105,7 @@ export const SPECIES: Species[] = [
     name: "Heavy",
     rules: "Goliath",
     blurb: "Gene-tuned for hard labour: huge, strong, and built to carry what machines can't.",
+    looks: "Head and shoulders above everyone, slabs of muscle, thick neck, hands like shovels. Often a faded factory barcode tattooed on the arm.",
     speed: 35,
     darkvision: 0,
     size: "Medium",
@@ -122,6 +128,7 @@ export const SPECIES: Species[] = [
     name: "Scrapper",
     rules: "Orc",
     blurb: "Raised in the slums under the war machines. Tough, fierce, and refuses to stay down.",
+    looks: "Wiry and weathered, old burn scars and scrapes, scavenged goggles or scarf, eyes adjusted to tunnels and dark alleys.",
     speed: 30,
     darkvision: 120,
     size: "Medium",
@@ -136,6 +143,7 @@ export const SPECIES: Species[] = [
     name: "Rigged",
     rules: "Dragonborn",
     blurb: "Rebuilt as a living weapon, with an emitter wired into the chest and armour plating under the skin.",
+    looks: "Armour plates show through the skin, a weapon emitter glows in the chest, and the jaw or arms are often metal. Hard to mistake for anything else.",
     speed: 30,
     darkvision: 60,
     size: "Medium",

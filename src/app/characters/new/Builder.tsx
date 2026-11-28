@@ -1,5 +1,7 @@
 "use client";
 
+import { SKILLS } from "@/engine/srd/core";
+
 import { useState, useTransition } from "react";
 import { Pick } from "@/components/Pick";
 import { SheetView } from "@/components/SheetView";
@@ -61,7 +63,7 @@ export function Builder() {
         <p>Step 1 of 5. What are you?</p>
         <Pick
           layout="grid"
-          options={SPECIES.map((s) => ({ id: s.id, title: s.name, sub: s.blurb }))}
+          options={SPECIES.map((s) => ({ id: s.id, title: s.name, sub: s.blurb, image: `/builder/${s.id}.png`, details: [`Looks: ${s.looks}`] }))}
           initial={c.speciesId ? [c.speciesId] : []}
           confirm="Next"
           onConfirm={([id]) => {
@@ -96,7 +98,7 @@ export function Builder() {
         <p>Step 2 of 5. How do you fight?</p>
         <Pick
           layout="grid"
-          options={CLASSES.map((k) => ({ id: k.id, title: k.name, sub: k.blurb, className: `only-${k.id}` }))}
+          options={CLASSES.map((k) => ({ id: k.id, title: k.name, sub: k.blurb, className: `only-${k.id}`, image: `/builder/${k.id}.png`, details: [`Looks: ${k.looks}`, `Plays: ${k.plays}`] }))}
           initial={c.classId ? [c.classId] : []}
           confirm="Next"
           onConfirm={([id]) => pick({ classId: id } as Partial<CharacterChoices>, "background")}
@@ -112,7 +114,7 @@ export function Builder() {
         <p>Step 3 of 5. What did you do before all this?</p>
         <Pick
           layout="grid"
-          options={BACKGROUNDS.map((b) => ({ id: b.id, title: b.name, sub: b.blurb }))}
+          options={BACKGROUNDS.map((b) => ({ id: b.id, title: b.name, sub: b.blurb, details: [`Good at: ${b.skills.map((k) => SKILLS[k].name).join(", ")}. Starts with: ${b.tool}.`] }))}
           initial={c.backgroundId ? [c.backgroundId] : []}
           confirm="Next"
           onConfirm={([id]) => pick({ backgroundId: id } as Partial<CharacterChoices>, "name")}

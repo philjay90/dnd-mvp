@@ -36,6 +36,10 @@ export interface CharacterClass {
   id: string;
   name: string;
   blurb: string;
+  /** What they look like and carry, for the builder. */
+  looks: string;
+  /** How they play, in one line. */
+  plays: string;
   hitDie: number;
   saves: [Ability, Ability];
   /** Ability priority used to place the standard array and background bonus. */
@@ -63,6 +67,8 @@ export const CLASSES: CharacterClass[] = [
     id: "fighter",
     name: "Exo",
     blurb: "A soldier in a bolted-on exoskeleton. Big gun, heavy plating, hard to put down. The simplest class to play.",
+    looks: "A scratched powered exoskeleton bolted over armour plates, a shock maul on the back and a slug pistol at the hip. You hear them coming.",
+    plays: "Front line. Hits hard, soaks damage, patches itself up. Easy to play.",
     hitDie: 10,
     saves: ["str", "con"],
     priority: ["str", "con", "dex", "wis", "cha", "int"],
@@ -88,6 +94,8 @@ export const CLASSES: CharacterClass[] = [
     id: "rogue",
     name: "Runner",
     blurb: "Smuggler, infiltrator, lock-cracker. Stealth, skills and one deadly strike per turn.",
+    looks: "A patched padded jacket full of pockets, a scarf over the face, a mono-knife and a needle gun. Easy to forget, which is the point.",
+    plays: "Sneaky and skilled. Picks locks, spots traps, lands one big surprise hit.",
     hitDie: 8,
     saves: ["dex", "int"],
     priority: ["dex", "con", "wis", "int", "cha", "str"],
@@ -113,6 +121,8 @@ export const CLASSES: CharacterClass[] = [
     id: "cleric",
     name: "Mender",
     blurb: "Field medic with a pack of healing nanites. Keeps the crew standing and jams hostile machines.",
+    looks: "An armoured vest with a faded medical cross, a nanite injector pack on the back, a stun baton and a riot shield.",
+    plays: "Support. Heals and steadies the crew, and can still hold the line.",
     hitDie: 8,
     saves: ["wis", "cha"],
     priority: ["wis", "con", "str", "dex", "cha", "int"],
@@ -140,6 +150,8 @@ export const CLASSES: CharacterClass[] = [
     id: "wizard",
     name: "Codebreaker",
     blurb: "Fragile but dangerous. Hacks drones, doors and weapons, and fries what can't be hacked.",
+    looks: "A hooded work jacket trailing cables, a wrist terminal, a headset over one ear and no armour at all. Usually staring at a screen.",
+    plays: "Fragile but powerful. Fries enemies from range and hacks the world around you.",
     hitDie: 6,
     saves: ["int", "wis"],
     priority: ["int", "con", "dex", "wis", "cha", "str"],

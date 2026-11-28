@@ -22,6 +22,10 @@ export interface PickOption {
   /** Extra lines under the title (hints, voters...). */
   extra?: ReactNode;
   className?: string;
+  /** A picture for the details box (grid layout). */
+  image?: string;
+  /** More lines for the details box (grid layout). */
+  details?: string[];
 }
 
 export function Pick({
@@ -91,10 +95,16 @@ function Describe({ option }: { option?: PickOption }) {
   return (
     <div className="descbox" aria-live="polite">
       {option ? (
-        <>
-          <b>{option.title}</b>
-          {option.sub && <>: {option.sub}</>}
-        </>
+        <div className="desc-row">
+          {option.image && <img className="desc-img" src={option.image} alt="" width={72} height={72} />}
+          <div>
+            <b>{option.title}</b>
+            {option.sub && <>: {option.sub}</>}
+            {option.details?.map((d, i) => (
+              <div key={i} className="desc-line">{d}</div>
+            ))}
+          </div>
+        </div>
       ) : (
         "Tick one to read about it."
       )}
