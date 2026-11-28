@@ -32,6 +32,7 @@ describe("scene music", () => {
     expect(tut("deck")).toBe("public");
     expect(tut("workshop")).toBe("underground");
     expect(tut("shelves")).toBe("underground");
+    expect(sceneMusic({ title: "The Low Tide", lighting: "bar inside the hull of a half-sunk submarine, below decks" })).toBe("public");
     expect(sceneMusic({ title: "Hold", lighting: "a cramped engine room below decks" })).toBe("underground");
   });
 });
