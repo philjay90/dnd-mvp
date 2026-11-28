@@ -83,6 +83,8 @@ export interface Scene {
   fight?: FightSpec;
   /** An ending scene has no choices. */
   ending?: "victory" | "defeat" | "neutral";
+  /** Background music; worked out from the scene when left out (see engine/music.ts). */
+  music?: "public" | "underground" | "fight";
 }
 
 export interface AdventureModule {
