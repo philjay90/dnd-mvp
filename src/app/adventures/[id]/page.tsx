@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EnemyStatus } from "@/components/Foes";
 import { TUTORIAL_ID } from "@/engine/modules/tutorial";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
@@ -140,7 +141,6 @@ export default async function AdventurePage({
             <p key={k}>{para}</p>
           ),
         )}
-      {fighting && adv.state.fight && <EnemyStatus enemies={adv.state.fight.enemies} />}
       {finished && !scene.ending && (
         <p>
           {adv.state.ending === "defeat"
@@ -176,6 +176,8 @@ export default async function AdventurePage({
               <p><Link className="link" href="?change=1">{fighting ? "Change my plan" : "Change my choice"}</Link></p>
             </div>
           ) : (
+            <>
+            {fighting && adv.state.fight && <EnemyStatus enemies={adv.state.fight.enemies} target={adv.state.fight.target} />}
             <VoteForm
               action={castVote.bind(null, adv.id)}
               choices={optionsFor(scene, adv.state, mySeat!).map(view)}
@@ -185,6 +187,7 @@ export default async function AdventurePage({
               canOverride={!adv.state.overridesUsed.includes(mySeat!.id)}
               overriding={!!myVote?.use_override}
             />
+            </>
           )}
           {!tutorial && (
             <p className="dim line">
@@ -252,25 +255,6 @@ function PartyStatus({ seats, state, portraits }: { seats: Seat[]; state: Advent
   );
 }
 
-function EnemyStatus({ enemies }: { enemies: { name: string; hp: number; maxHp: number }[] }) {
-  return (
-    <div className="estatus">
-      {enemies.map((e) => {
-        const pct = Math.round((100 * e.hp) / e.maxHp);
-        return (
-          <div key={e.name} className={`pcell${e.hp === 0 ? " down" : ""}`}>
-            <span>{e.name}</span>
-            <span className="hpbar" aria-hidden="true">
-              <span style={{ width: `${pct}%` }} className={pct <= 25 ? "low" : pct <= 50 ? "mid" : undefined} />
-            </span>
-            <span className="dim">{e.hp === 0 ? "DOWN" : pct <= 50 ? "Bloodied" : "Unhurt" }</span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 /** The pop-ups shown after a turn: the dice, then what happened. */
 function resultSteps(log: TurnLog, seatById: Map<string, Seat>, module: AdventureRow["module"]): ResultStep[] {
   const steps: ResultStep[] = [];
@@ -292,6 +276,7 @@ function resultSteps(log: TurnLog, seatById: Map<string, Seat>, module: Adventur
       title: log.fight.result === "ongoing" ? "The fight" : log.fight.result === "won" ? "Victory!" : log.fight.result === "fled" ? "Retreat!" : "Defeat",
       body: (
         <>
+          <EnemyStatus enemies={log.fight.enemies} target={log.fight.target} />
           <p className="line dim">
             Plans:{" "}
             {log.votes.map((v, k) => (

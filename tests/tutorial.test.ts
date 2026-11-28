@@ -44,3 +44,22 @@ describe("get-to-shore tutorial", () => {
     }
   });
 });
+
+describe("fight target", () => {
+  it("points at a live, hurt enemy (or nothing) after each fight turn", () => {
+    const seats: Seat[] = [{ id: "u:me", sheet: buildCharacter(PREMADES[0]) }];
+    for (let g = 0; g < 50; g++) {
+      let state = newState(TUTORIAL, seats);
+      state = { ...state, sceneId: "fight" };
+      while (!state.finished && state.sceneId === "fight") {
+        state = resolveTurn({ module: TUTORIAL, state, seats, votes: [{ seatId: "u:me", choiceId: "attack" }], seed: `t${g}${state.turn}` }).state;
+        const f = state.fight;
+        if (f?.target) {
+          const t = f.enemies.find((e) => e.key === f.target)!;
+          expect(t.hp).toBeGreaterThan(0);
+          expect(t.hp).toBeLessThan(t.maxHp);
+        }
+      }
+    }
+  });
+});

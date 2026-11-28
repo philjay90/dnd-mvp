@@ -384,3 +384,13 @@ details.section[open] > summary::before { content: "\25BC  "; }
 .panel-modal .art-modal-foot { position: sticky; bottom: 0; background: rgba(8, 10, 8, 0.97); padding: 8px 6px; }
 .panel-modal .art-modal-foot button, .panel-modal .art-modal-foot a.btnlike { min-height: 48px; padding: 6px 20px; font-size: 1.05em; }
 .panel-modal .dice-stage { min-height: 9em; }
+
+/* Foes in a fight: one row each with health; the current target is pinned. */
+.foes { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 8px; font-size: 0.9em; }
+.foe { display: grid; grid-template-columns: minmax(0, 1fr) 34% 4.2em; align-items: center; gap: 8px; padding: 2px 4px; border-radius: 3px; }
+.foe-name { color: var(--danger); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.foe-hp { text-align: right; color: var(--dim); white-space: nowrap; }
+.foe.down .foe-name { color: var(--dim); text-decoration: line-through; }
+.foe.target { background: rgba(255, 122, 92, 0.12); outline: 1px solid var(--danger); }
+.foe-pin { position: sticky; top: 0; z-index: 5; background: rgba(8, 10, 8, 0.97); margin: 0 -8px; padding: 4px 8px 2px; font-size: 0.9em; }
+.foe-pin-label { display: block; color: var(--accent); font-size: 0.75em; text-transform: uppercase; }

@@ -43,6 +43,8 @@ export interface FightState {
   enemies: Enemy[];
   round: number;
   blessed: boolean;
+  /** The enemy the party is currently working on (last one hit and still standing). */
+  target?: string;
 }
 
 /** Limited-use abilities, per seat, for the whole adventure (rests restore them). */
@@ -462,6 +464,8 @@ export function runFightTurn(args: {
 
   function hitEnemy(t: Enemy, dmg: number, text: string) {
     t.hp = Math.max(0, t.hp - dmg);
+    if (t.hp > 0) fight.target = t.key;
+    else if (fight.target === t.key) fight.target = undefined;
     lines.push(`${text} for ${dmg}.${t.hp === 0 ? ` ${t.name} falls!` : ""}`);
   }
 

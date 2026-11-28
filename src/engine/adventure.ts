@@ -204,7 +204,7 @@ export interface TurnLog {
   text: string;
   hpChanges: { name: string; delta: number; knockedOut: boolean }[];
   /** Fight turns: the blow-by-blow, and how it stands. */
-  fight?: { lines: string[]; result: "ongoing" | "won" | "lost" | "fled"; enemies: { name: string; hp: number; maxHp: number }[] };
+  fight?: { lines: string[]; result: "ongoing" | "won" | "lost" | "fled"; enemies: { key?: string; name: string; hp: number; maxHp: number }[]; target?: string };
 }
 
 export function newState(m: AdventureModule, seats: Seat[]): AdventureState {
@@ -449,7 +449,8 @@ function resolveFight(
   const fightBefore = state.fight;
   const r = runFightTurn({ spec, state, seats, plans, rng });
   const outcome = r.result === "won" ? spec.win : r.result === "lost" ? spec.lose : r.result === "fled" ? spec.flee! : undefined;
-  const enemies = (state.fight ?? fightBefore).enemies.map((e) => ({ name: e.name, hp: e.hp, maxHp: e.maxHp }));
+  const fightAfter = state.fight ?? fightBefore;
+  const enemies = fightAfter.enemies.map((e) => ({ key: e.key, name: e.name, hp: e.hp, maxHp: e.maxHp }));
   const log: TurnLog = {
     turn: state.turn,
     sceneId: scene.id,
@@ -459,7 +460,7 @@ function resolveFight(
     decidedBy: "plans",
     text: outcome?.text ?? "The fight goes on.",
     hpChanges: r.hpChanges,
-    fight: { lines: r.lines, result: r.result, enemies },
+    fight: { lines: r.lines, result: r.result, enemies, target: fightAfter.target },
   };
   if (outcome?.effects?.gold) state.gold = Math.max(0, state.gold + outcome.effects.gold);
   if (outcome?.effects?.setFlag && !state.flags.includes(outcome.effects.setFlag)) state.flags.push(outcome.effects.setFlag);
