@@ -465,3 +465,15 @@ body::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: 
 .fl-sum { font-size: 0.85em; }
 .fl-skip { display: block; margin: 2px 0 6px auto; min-height: 36px; }
 .fightlog { cursor: pointer; }
+
+/* Look / Talk / Kit tabs beside the party vote. */
+.tabs { display: flex; gap: 4px; margin: 10px 0 6px; }
+.tabs .tab {
+  flex: 1; text-align: center; padding: 8px 4px; min-height: 40px; box-sizing: border-box;
+  border: 2px solid var(--line); border-radius: 4px; color: var(--text); text-decoration: none;
+}
+.tabs .tab.on { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; }
+.done-list { list-style: none; padding: 0; margin: 4px 0 8px; }
+.done-list > li { margin: 0 0 4px; }
+.badge.risky { color: var(--danger); }
+.badge.ok { color: var(--ok); }

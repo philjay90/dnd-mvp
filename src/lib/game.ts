@@ -4,6 +4,7 @@ import { getCompanion, type Personality } from "@/engine/companions";
 import { newState, resolveTurn, type AdventureModule, type AdventureState, type Seat, type TurnLog } from "@/engine/adventure";
 import { supabaseAdmin } from "./supabase/admin";
 import { TUTORIAL_ID } from "@/engine/modules/tutorial";
+import { ActionError, resolveAction, type ActionKind } from "@/engine/explore";
 
 export const TURN_HOURS = 48;
 
@@ -31,6 +32,8 @@ export interface AdventureRow {
   seats: SeatRecord[];
   state: AdventureState;
   turn: number;
+  /** Bumped on every write of `state`, so concurrent writes can't overwrite each other. */
+  rev: number;
   deadline: string;
   status: "active" | "finished";
 }
@@ -101,6 +104,15 @@ export async function startAdventure(args: {
  * Safe to call from many places at once: only one caller can advance a turn.
  */
 export async function maybeResolve(adventureId: string): Promise<boolean> {
+  // A Look/Talk action landing at the same moment makes the write miss; try again.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const r = await tryResolve(adventureId);
+    if (r !== "retry") return r;
+  }
+  return false;
+}
+
+async function tryResolve(adventureId: string): Promise<boolean | "retry"> {
   const admin = supabaseAdmin();
   if (!admin) return false;
   const { data: adv } = await admin.from("adventures").select("*").eq("id", adventureId).single<AdventureRow>();
@@ -125,11 +137,13 @@ export async function maybeResolve(adventureId: string): Promise<boolean> {
     seed: `${adv.id}:${adv.turn}`,
   });
 
-  // Advance only if nobody else already did (the turn number acts as a lock).
+  // Advance only if nobody else already did, and nothing else changed the
+  // state since we read it (turn number and rev act as the lock).
   const { data: updated } = await admin
     .from("adventures")
     .update({
       state,
+      rev: (adv.rev ?? 0) + 1,
       turn: state.turn,
       deadline: deadlineFromNow(),
       status: state.finished ? "finished" : "active",
@@ -137,8 +151,13 @@ export async function maybeResolve(adventureId: string): Promise<boolean> {
     })
     .eq("id", adv.id)
     .eq("turn", adv.turn)
+    .eq("rev", adv.rev ?? 0)
     .select("id");
-  if (!updated || updated.length === 0) return false;
+  if (!updated || updated.length === 0) {
+    // Someone else resolved this turn (done), or an action changed the state (retry).
+    const { data: now } = await admin.from("adventures").select("turn").eq("id", adv.id).single();
+    return now?.turn === adv.turn ? "retry" : false;
+  }
   await admin.from("adventure_turns").insert({ adventure_id: adv.id, turn: log.turn, log });
 
   // The tutorial is over: every ending puts the character ashore, with no scars.
@@ -160,3 +179,51 @@ export async function maybeResolve(adventureId: string): Promise<boolean> {
 }
 
 export type { TurnLog };
+
+/**
+ * Take a Look, Talk or Kit action for a player. Returns the saved action's id,
+ * or throws ActionError with a message for the player.
+ */
+export async function takeAction(args: { adventureId: string; userId: string; kind: ActionKind; id: string }): Promise<number> {
+  const admin = supabaseAdmin();
+  if (!admin) throw new SetupError("The game server's secret key isn't set up yet.");
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data: adv } = await admin.from("adventures").select("*").eq("id", args.adventureId).single<AdventureRow>();
+    if (!adv || adv.status !== "active") throw new ActionError("This adventure is over.");
+    const seatId = `u:${args.userId}`;
+    const { state, log } = resolveAction({
+      module: adv.module,
+      state: adv.state,
+      seats: toSeats(adv.seats),
+      seatId,
+      kind: args.kind,
+      id: args.id,
+      seed: `${adv.id}:${adv.turn}:${seatId}:${args.kind}:${args.id}:${adv.state.spent?.[seatId] ?? 0}`,
+    });
+    const { data: updated } = await admin
+      .from("adventures")
+      .update({ state, rev: (adv.rev ?? 0) + 1 })
+      .eq("id", adv.id)
+      .eq("rev", adv.rev ?? 0)
+      .select("id");
+    if (!updated || updated.length === 0) continue;
+    const { data: row, error } = await admin
+      .from("adventure_actions")
+      .insert({
+        adventure_id: adv.id,
+        module_id: adv.module_id,
+        turn: log.turn,
+        scene_id: log.sceneId,
+        seat_id: seatId,
+        kind: args.kind,
+        action_id: args.id,
+        success: log.success,
+        log,
+      })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    return row.id as number;
+  }
+  throw new ActionError("Lots happening at once. Try that again.");
+}

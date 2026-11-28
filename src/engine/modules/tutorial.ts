@@ -159,7 +159,7 @@ export const TUTORIAL: AdventureModule = {
       art: "/art/bay.png",
       lighting: "shallow water near a tropical beach, night, lantern light from stilt houses",
       text:
-        "The shore lights grow bigger. Stilt houses, fishing boats, the smell of grilled fish. You're bruised, but almost there.\n\nTIP: Healing between fights matters. Items you find go in your Kit, at the bottom of the Look tab (the Kit tab in a fight). Using one counts as one of your actions.",
+        "The shore lights grow bigger. Stilt houses, fishing boats, the smell of grilled fish. You're bruised, but almost there.\n\nTIP: Healing between fights matters. Items you find go in the Kit tab. Use them any time, even in a fight. Each use counts as one of your actions.",
       choices: [
         { id: "paddle", label: "Push on to the beach", tags: ["bold"],
           success: { text: "You ground the boat on the sand and climb out.", goto: "shore" } },

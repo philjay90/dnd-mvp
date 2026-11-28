@@ -8,7 +8,8 @@ import { validateModule, type AdventureModule } from "@/engine/adventure";
 import { runGeneration } from "@/lib/generate";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireUser } from "@/lib/auth";
-import { maybeResolve, SetupError, startAdventure } from "@/lib/game";
+import { maybeResolve, SetupError, startAdventure, takeAction } from "@/lib/game";
+import { ActionError, type ActionKind } from "@/engine/explore";
 import { getModule } from "@/engine/modules/dead-signal";
 import { buildCharacter, type CharacterChoices } from "@/engine/character";
 
@@ -71,6 +72,28 @@ export async function castVote(adventureId: string, form: FormData) {
   await supabase.rpc("cast_vote", { a: adventureId, choice: choiceId, override });
   await maybeResolve(adventureId);
   redirect(`/adventures/${adventureId}`);
+}
+
+/** A Look, Talk or Kit action ("look:radio", "talk:base", "use:stim"). */
+export async function act(adventureId: string, tab: string, form: FormData) {
+  const { user } = await requireUser();
+  const [kind, id] = String(form.get("action") ?? "").split(":");
+  if (!["look", "talk", "use"].includes(kind) || !id) redirect(`/adventures/${adventureId}?tab=${tab}`);
+  let actionId: number;
+  try {
+    actionId = await takeAction({ adventureId, userId: user.id, kind: kind as ActionKind, id });
+  } catch (e) {
+    if (e instanceof ActionError || e instanceof SetupError) {
+      redirect(`/adventures/${adventureId}?tab=${tab}&e=${encodeURIComponent(e.message)}`);
+    }
+    throw e;
+  }
+  redirect(`/adventures/${adventureId}?tab=${tab}&act=${actionId}`);
+}
+
+/** Close an action's result pop-up. */
+export async function closeAct(adventureId: string, tab: string) {
+  redirect(`/adventures/${adventureId}?tab=${tab}`);
 }
 
 const DAILY_LIMIT = 3;
