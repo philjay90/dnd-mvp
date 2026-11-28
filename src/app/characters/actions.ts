@@ -4,6 +4,7 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { buildCharacter, InvalidCharacter, type CharacterChoices } from "@/engine/character";
 import { cleanLook, LOOK_CATEGORIES } from "@/engine/looks";
+import { ABILITIES } from "@/engine/srd/core";
 import { requireUser } from "@/lib/auth";
 import { claimPortrait, runPortrait } from "@/lib/portraits";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -19,6 +20,10 @@ export async function createCharacter(choices: CharacterChoices): Promise<{ erro
     classId: String(choices.classId ?? ""),
     backgroundId: String(choices.backgroundId ?? ""),
   };
+  // Point-buy scores: keep only the six numbers; buildCharacter checks they're legal.
+  if (choices.base) {
+    clean.base = Object.fromEntries(ABILITIES.map((ab) => [ab, Number(choices.base![ab])])) as CharacterChoices["base"];
+  }
   clean.look = cleanLook(choices.look, clean);
   let sheet;
   try {

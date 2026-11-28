@@ -24,6 +24,11 @@ export interface CharacterChoices {
   variantId?: string;
   classId: string;
   backgroundId: string;
+  /**
+   * Ability scores before the background bonus, bought with the 2024 point-buy
+   * rules (27 points, each 8-15). Missing = the standard array, placed by class.
+   */
+  base?: Record<Ability, number>;
   /** Portrait options (see looks.ts). Doesn't affect the rules. */
   look?: import("./looks").Look;
 }
@@ -85,16 +90,48 @@ export function validateChoices(c: CharacterChoices): void {
   } else if (c.variantId) {
     throw new InvalidCharacter(`${species.name} has no variants.`);
   }
+  if (c.base !== undefined) validateBase(c.base);
 }
 
-/** Place the standard array by class priority, then add the background's +2/+1. */
-export function abilityScores(classId: string, backgroundId: string): Record<Ability, number> {
+/** Point buy (SRD 5.2.1): 27 points; a score of 8 costs 0, up to 15 for 9. TODO(rules-check). */
+export const POINT_BUY_BUDGET = 27;
+export const POINT_BUY_COST: Record<number, number> = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
+export const POINT_BUY_MIN = 8;
+export const POINT_BUY_MAX = 15;
+
+export function pointsSpent(base: Record<Ability, number>): number {
+  return ABILITIES.reduce((n, ab) => n + (POINT_BUY_COST[base[ab]] ?? Infinity), 0);
+}
+
+/** The standard array placed by the class's priorities (the default, and a legal point buy). */
+export function defaultBase(classId: string): Record<Ability, number> {
+  const scores = {} as Record<Ability, number>;
+  getClass(classId).priority.forEach((ab, i) => (scores[ab] = STANDARD_ARRAY[i]));
+  return scores;
+}
+
+/** Throws unless every score is a whole number 8-15 and the total cost is within 27 points. */
+export function validateBase(base: unknown): asserts base is Record<Ability, number> {
+  const b = base as Record<string, unknown>;
+  if (!b || typeof b !== "object") throw new InvalidCharacter("Ability scores are missing.");
+  for (const ab of ABILITIES) {
+    const v = b[ab];
+    if (!Number.isInteger(v) || (v as number) < POINT_BUY_MIN || (v as number) > POINT_BUY_MAX) {
+      throw new InvalidCharacter(`Each ability score must be between ${POINT_BUY_MIN} and ${POINT_BUY_MAX} before bonuses.`);
+    }
+  }
+  if (pointsSpent(b as Record<Ability, number>) > POINT_BUY_BUDGET) {
+    throw new InvalidCharacter(`Those scores cost more than ${POINT_BUY_BUDGET} points.`);
+  }
+}
+
+/** Base scores (point buy, or the standard array by class), then the background's +2/+1. */
+export function abilityScores(classId: string, backgroundId: string, base?: Record<Ability, number>): Record<Ability, number> {
   const cls = getClass(classId);
   const bg = getBackground(backgroundId);
-  const scores = {} as Record<Ability, number>;
-  cls.priority.forEach((ab, i) => (scores[ab] = STANDARD_ARRAY[i]));
-  // The background's three abilities, ordered by how much this class wants them.
-  const ordered = [...bg.abilities].sort((a, b) => cls.priority.indexOf(a) - cls.priority.indexOf(b));
+  const scores = { ...(base ?? defaultBase(classId)) };
+  // +2 to the background ability you scored highest, +1 to the next (ties go to what the class wants most).
+  const ordered = [...bg.abilities].sort((a, b) => scores[b] - scores[a] || cls.priority.indexOf(a) - cls.priority.indexOf(b));
   scores[ordered[0]] += 2;
   scores[ordered[1]] += 1;
   for (const ab of ABILITIES) scores[ab] = Math.min(scores[ab], 20);
@@ -110,7 +147,7 @@ export function buildCharacter(choices: CharacterChoices): CharacterSheet {
   const level = MVP_LEVEL;
   const prof = proficiencyBonus(level);
 
-  const scores = abilityScores(cls.id, bg.id);
+  const scores = abilityScores(cls.id, bg.id, choices.base);
   const mods = Object.fromEntries(ABILITIES.map((a) => [a, abilityMod(scores[a])])) as Record<Ability, number>;
 
   // Feats: background feat + species feat (Human).

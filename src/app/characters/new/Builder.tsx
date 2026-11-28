@@ -11,9 +11,10 @@ import { CLASSES } from "@/engine/srd/classes";
 import { BACKGROUNDS } from "@/engine/srd/backgrounds";
 import { createCharacter } from "../actions";
 import { LookPicker } from "@/components/LookPicker";
+import { StatPicker } from "@/components/StatPicker";
 import { cleanLook } from "@/engine/looks";
 
-type Step = "start" | "species" | "variant" | "class" | "background" | "name" | "look" | "review";
+type Step = "start" | "species" | "variant" | "class" | "background" | "stats" | "name" | "look" | "review";
 
 export function Builder() {
   const [step, setStep] = useState<Step>("start");
@@ -60,7 +61,7 @@ export function Builder() {
   if (step === "species") {
     return (
       <>
-        <p>Step 1 of 5. What are you?</p>
+        <p>Step 1 of 6. What are you?</p>
         <Pick
           layout="grid"
           options={SPECIES.map((s) => ({ id: s.id, title: s.name, sub: s.blurb, image: `/builder/${s.id}.png`, details: [`Looks: ${s.looks}`] }))}
@@ -79,7 +80,7 @@ export function Builder() {
   if (step === "variant" && species?.variants) {
     return (
       <>
-        <p>Step 1 of 5. Choose your {species.variantLabel?.toLowerCase()}.</p>
+        <p>Step 1 of 6. Choose your {species.variantLabel?.toLowerCase()}.</p>
         <Pick
           layout="grid"
           options={species.variants.map((v) => ({ id: v.id, title: v.name, sub: v.note }))}
@@ -95,13 +96,13 @@ export function Builder() {
   if (step === "class") {
     return (
       <>
-        <p>Step 2 of 5. How do you fight?</p>
+        <p>Step 2 of 6. How do you fight?</p>
         <Pick
           layout="grid"
           options={CLASSES.map((k) => ({ id: k.id, title: k.name, sub: k.blurb, className: `only-${k.id}`, image: `/builder/${k.id}.png`, details: [`Looks: ${k.looks}`, `Plays: ${k.plays}`] }))}
           initial={c.classId ? [c.classId] : []}
           confirm="Next"
-          onConfirm={([id]) => pick({ classId: id } as Partial<CharacterChoices>, "background")}
+          onConfirm={([id]) => pick({ classId: id, ...(id !== c.classId ? { base: undefined } : {}) } as Partial<CharacterChoices>, "background")}
         />
         {back(species?.variants ? "variant" : "species")}
       </>
@@ -111,15 +112,25 @@ export function Builder() {
   if (step === "background") {
     return (
       <>
-        <p>Step 3 of 5. What did you do before all this?</p>
+        <p>Step 3 of 6. What did you do before all this?</p>
         <Pick
           layout="grid"
           options={BACKGROUNDS.map((b) => ({ id: b.id, title: b.name, sub: b.blurb, details: [`Good at: ${b.skills.map((k) => SKILLS[k].name).join(", ")}. Starts with: ${b.tool}.`] }))}
           initial={c.backgroundId ? [c.backgroundId] : []}
           confirm="Next"
-          onConfirm={([id]) => pick({ backgroundId: id } as Partial<CharacterChoices>, "name")}
+          onConfirm={([id]) => pick({ backgroundId: id } as Partial<CharacterChoices>, "stats")}
         />
         {back("class")}
+      </>
+    );
+  }
+
+  if (step === "stats" && c.classId && c.backgroundId) {
+    return (
+      <>
+        <p>Step 4 of 6. Set your ability scores, or keep the recommended ones for your class.</p>
+        <StatPicker classId={c.classId} backgroundId={c.backgroundId} initial={c.base} onConfirm={(base) => pick({ base }, "name")} />
+        {back("background")}
       </>
     );
   }
@@ -138,13 +149,13 @@ export function Builder() {
           }
         }}
       >
-        <p>Step 4 of 5. What do they call you?</p>
+        <p>Step 5 of 6. What do they call you?</p>
         <label htmlFor="name">Character name</label>
         <input id="name" name="name" type="text" defaultValue={c.name ?? ""} required minLength={2} maxLength={30} autoFocus />
         {error && <p className="error" role="alert">{error}</p>}
         <div className="row">
           <button className="btn" type="submit">Next</button>
-          {back(c.backgroundId && !PREMADES.some((p) => p.name === c.name) ? "background" : "start")}
+          {back(c.backgroundId && !PREMADES.some((p) => p.name === c.name) ? "stats" : "start")}
         </div>
       </form>
     );
@@ -153,7 +164,7 @@ export function Builder() {
   if (step === "look") {
     return (
       <>
-        <p>Step 5 of 5. How do you look? The game paints your portrait from this.</p>
+        <p>Step 6 of 6. How do you look? The game paints your portrait from this.</p>
         <LookPicker
           initial={cleanLook(c.look, c as CharacterChoices)}
           confirm="Next"

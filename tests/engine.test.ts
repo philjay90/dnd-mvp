@@ -110,3 +110,21 @@ describe("companions", () => {
     expect(new Set(COMPANIONS.map((c) => c.choices.classId))).toEqual(new Set(["fighter", "rogue", "cleric", "wizard"]));
   });
 });
+
+import { defaultBase, pointsSpent, POINT_BUY_BUDGET } from "../src/engine/character";
+describe("point buy", () => {
+  it("the standard array is a legal 27-point buy", () => {
+    expect(pointsSpent(defaultBase("fighter"))).toBe(POINT_BUY_BUDGET);
+  });
+  it("accepts custom scores and moves the background bonus to the best score", () => {
+    const base = { str: 8, dex: 15, con: 14, int: 10, wis: 12, cha: 10 }; // 0+9+7+2+4+2 = 24
+    const s = buildCharacter({ ...PREMADES[0], base }); // Exo + Conscript (str/dex/con)
+    expect(s.scores.dex).toBe(17);
+    expect(s.scores.con).toBe(15);
+    expect(s.scores.str).toBe(8);
+  });
+  it("rejects over-budget or out-of-range scores", () => {
+    expect(() => buildCharacter({ ...PREMADES[0], base: { str: 15, dex: 15, con: 15, int: 10, wis: 8, cha: 8 } })).toThrow(InvalidCharacter);
+    expect(() => buildCharacter({ ...PREMADES[0], base: { str: 16, dex: 8, con: 8, int: 8, wis: 8, cha: 8 } })).toThrow(InvalidCharacter);
+  });
+});
