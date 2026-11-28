@@ -23,6 +23,7 @@ function bonus(seat: Seat, kind: string): number {
 /** The Look or Talk tab. */
 export function ProbePanel({
   kind,
+  module,
   scene,
   state,
   seats,
@@ -30,6 +31,7 @@ export function ProbePanel({
   action,
 }: {
   kind: "look" | "talk";
+  module: AdventureModule;
   scene: Scene;
   state: AdventureState;
   seats: Seat[];
@@ -40,7 +42,7 @@ export function ProbePanel({
   const all = probesFor(scene, state, seats, me).filter((p) => p.kind === kind);
   const open = all.filter((p) => p.status === "open");
   const closed = all.filter((p) => p.status !== "open");
-  const left = actionsLeft(state, me.id);
+  const left = actionsLeft(state, me.id, module);
   const awake = (state.hp[me.id] ?? 0) > 0;
   const intro =
     kind === "talk" ? (
@@ -125,7 +127,7 @@ export function KitPanel({
 }) {
   const items = kitItems(module, state);
   const usable = items.filter((i) => i.use);
-  const left = me ? actionsLeft(state, me.id) : 0;
+  const left = me ? actionsLeft(state, me.id, module) : 0;
   const awake = !!me && (state.hp[me.id] ?? 0) > 0;
   return (
     <>

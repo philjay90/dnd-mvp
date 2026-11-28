@@ -209,8 +209,8 @@ export default async function AdventurePage({
             tabs={tabs}
             initial={tab}
             panels={{
-              look: <ProbePanel kind="look" scene={scene} state={adv.state} seats={seats} me={mySeat} action={actIn("look")} />,
-              talk: <ProbePanel kind="talk" scene={scene} state={adv.state} seats={seats} me={mySeat} action={actIn("talk")} />,
+              look: <ProbePanel kind="look" module={adv.module} scene={scene} state={adv.state} seats={seats} me={mySeat} action={actIn("look")} />,
+              talk: <ProbePanel kind="talk" module={adv.module} scene={scene} state={adv.state} seats={seats} me={mySeat} action={actIn("talk")} />,
               kit: <KitPanel module={adv.module} state={adv.state} me={mySeat} action={actIn("kit")} />,
               decide: !canVote ? (
             <p className="dim">{mySeat ? "You're knocked out. Your friends decide for now." : "You're watching this adventure."}</p>

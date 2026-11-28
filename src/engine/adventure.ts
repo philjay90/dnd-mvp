@@ -142,6 +142,8 @@ export interface AdventureModule {
   title: string;
   blurb: string;
   maxTurns: number;
+  /** Look/Talk/Kit actions each player gets per scene (default ACTIONS_PER_SCENE). The tutorial gives more, for players who like to dig. */
+  actionsPerScene?: number;
   start: string;
   scenes: Scene[];
   /** Items the party can find in this adventure. */

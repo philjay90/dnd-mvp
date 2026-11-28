@@ -64,8 +64,8 @@ export function probeKey(sceneId: string, kind: "look" | "talk", id: string): st
   return `${sceneId}/${kind}:${id}`;
 }
 
-export function actionsLeft(state: AdventureState, seatId: string): number {
-  return Math.max(0, ACTIONS_PER_SCENE - (state.spent?.[seatId] ?? 0));
+export function actionsLeft(state: AdventureState, seatId: string, m?: Pick<AdventureModule, "actionsPerScene">): number {
+  return Math.max(0, (m?.actionsPerScene ?? ACTIONS_PER_SCENE) - (state.spent?.[seatId] ?? 0));
 }
 
 function bonusFor(seat: Seat, kind: string): number {
@@ -125,7 +125,7 @@ export function resolveAction(args: {
   const seat = seats.find((s) => s.id === args.seatId);
   if (!seat) throw new ActionError("You're not playing in this adventure.");
   if ((state.hp[seat.id] ?? 0) <= 0) throw new ActionError("You're knocked out.");
-  if (actionsLeft(state, seat.id) <= 0) throw new ActionError("You've used your actions for this scene.");
+  if (actionsLeft(state, seat.id, m) <= 0) throw new ActionError("You've used your actions for this scene.");
   const scene = getScene(m, state.sceneId);
   const rng = makeRng(seedFrom(args.seed));
   const base = { turn: state.turn, sceneId: scene.id, seatId: seat.id, name: seat.sheet.name, kind, id };
