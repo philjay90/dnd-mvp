@@ -101,7 +101,7 @@ body {
 .gmenu[open] summary { background: var(--accent); color: var(--bar); text-shadow: none; }
 .gmenu-box {
   position: absolute; right: -6px; top: calc(100% + 6px); z-index: 20;
-  min-width: 190px; padding: 6px;
+  min-width: 236px; padding: 6px;
   background: var(--screen); border: 3px double var(--text); border-radius: 4px;
   box-shadow: 0 6px 0 rgba(0,0,0,0.6);
   text-transform: none; letter-spacing: 0;
@@ -281,6 +281,19 @@ details.section[open] > summary::before { content: "\25BC  "; }
 .hpbar > span.low { background: var(--danger); }
 
 .gmenu-box a.gmenu-hi { color: var(--accent); }
+
+/* Music volume row in the menu: H / M / L / Off. */
+.gmenu-box .gmenu-music {
+  display: flex; align-items: center; gap: 4px; margin-top: 4px; padding: 4px 0 0 8px;
+  border-top: 2px solid var(--line);
+}
+.gmenu-box .gmenu-music span { flex: 1; }
+.gmenu-box .gmenu-music button {
+  width: auto; min-width: 40px; min-height: 40px; padding: 4px 6px; text-align: center;
+  border: 2px solid var(--line); border-radius: 3px;
+}
+.gmenu-box .gmenu-music button::before { content: none !important; }
+.gmenu-box .gmenu-music button.on { border-color: var(--accent); background: var(--accent); color: var(--bar); text-shadow: none; }
 
 /* --- Pop-ups over the art: story text, dice, party status --------------- */
 .art-modal {

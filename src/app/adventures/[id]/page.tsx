@@ -15,6 +15,7 @@ import { Portrait } from "@/components/Portrait";
 import { BACKGROUNDS } from "@/engine/srd/backgrounds";
 import { signed, type Ability, type SkillId } from "@/engine/srd/core";
 import { castVote, markSeen } from "../actions";
+import { sceneMusic } from "@/engine/music";
 import { VoteForm, type ChoiceView } from "./VoteForm";
 
 export const dynamic = "force-dynamic";
@@ -69,6 +70,7 @@ export default async function AdventurePage({
     return (
       <Screen
         art={prevScene.art}
+        music={sceneMusic(prevScene)}
         title={prevScene.title}
         status={`Turn ${log.turn} result`}
         overlay={
@@ -111,6 +113,7 @@ export default async function AdventurePage({
   return (
     <Screen
       art={scene.art}
+      music={finished ? "public" : sceneMusic(scene)}
       title={finished && !scene.ending ? "The End" : scene.title}
       status={status}
       menuItems={[{ href: `/adventures/${id}?panel=party`, label: "Party status" }]}

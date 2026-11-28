@@ -1,0 +1,19 @@
+import type { Scene } from "./adventure";
+
+/** The three background themes. Files live in public/music/<theme>.m4a. */
+export type MusicTheme = "public" | "underground" | "fight";
+
+/** Words in a scene's title, lighting or picture note that mean "below ground". */
+const UNDERGROUND =
+  /\b(underground|under ?ground|basement|cellar|cave|cavern|caves|tunnels?|sewers?|bunker|vault|crypt|mine|mineshaft|catacombs?|undercroft|no sky|below deck|bilge|hold|crawlspace|pit|lair)\b/i;
+
+/**
+ * Which theme a scene plays. Fights always get the fight theme; a scene can
+ * name its own `music`; otherwise we look for underground words in its notes.
+ */
+export function sceneMusic(scene: Pick<Scene, "title" | "lighting" | "imagePrompt" | "fight"> & { music?: MusicTheme }): MusicTheme {
+  if (scene.fight) return "fight";
+  if (scene.music) return scene.music;
+  const notes = [scene.title, scene.lighting, scene.imagePrompt].filter(Boolean).join(" ");
+  return UNDERGROUND.test(notes) ? "underground" : "public";
+}

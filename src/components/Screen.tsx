@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/login/actions";
+import type { MusicTheme } from "@/engine/music";
+import { MusicCue, MusicVolume } from "./Music";
 
 /**
  * The one screen layout used everywhere: pixel-art banner on top, a title bar
@@ -20,6 +22,7 @@ export function Screen({
   overlay,
   artFit = "cover",
   artContent,
+  music,
   children,
 }: {
   art?: string | null;
@@ -35,10 +38,17 @@ export function Screen({
   artFit?: "cover" | "contain";
   /** Something to show in the art window instead of a picture (e.g. "painting..."). */
   artContent?: ReactNode;
+  /**
+   * Background music theme. Screens with the menu default to the public
+   * theme; screens without it (sign-in, loading) leave the music as it is.
+   */
+  music?: MusicTheme;
   children: ReactNode;
 }) {
+  const theme = music ?? (menu ? "public" : undefined);
   return (
     <main className="crt">
+      {theme && <MusicCue theme={theme} />}
       <div className="monitor">
         {artContent ? (
           <div className="banner">
@@ -79,6 +89,7 @@ function GlobalMenu({ items }: { items: { href: string; label: string }[] }) {
         <Link href="/characters/new">New character</Link>
         <Link href="/parties/new">New party</Link>
         <Link href="/join">Join a party</Link>
+        <MusicVolume />
         <form action={signOut}>
           <button type="submit">Sign out</button>
         </form>
