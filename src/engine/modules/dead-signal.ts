@@ -10,6 +10,7 @@ export const DEAD_SIGNAL: AdventureModule = {
   blurb: "Every night at midnight, a distress beacon pings from the bottom of the reservoir, and something walks out of the water. The base down there sank forty years ago.",
   maxTurns: 14,
   start: "tavern",
+  items: [{ id: "dressing", name: "Field dressing", text: "An old army med pack. Heals 6 HP.", use: { heal: 6 } }],
   scenes: [
     {
       id: "tavern",
@@ -18,6 +19,27 @@ export const DEAD_SIGNAL: AdventureModule = {
       lighting: "indoor, a tiny noodle counter inside a sleek white submarine hull, night, warm paper lanterns, rain on the hull, no sky",
       text:
         "Monsoon rain drums on the hull of the Low Tide. Auntie Bao sets four bowls of noodles on the counter, then turns her radio down, which she never does. \"You heard it. The ping. From under the old dam reservoir upriver. And every night something new walks out of the water. Folk are leaving the village. Make it stop and I'll pay you. In cash.\" A drunk ex-technician snores in a hammock, a keycard hanging from his lanyard.",
+      talk: {
+        npc: "Auntie Bao",
+        topics: [
+          { id: "what", label: "Ask what walks out of the water",
+            success: { text: "\"Crewmen.\" She sets the ladle down. \"Or what's left of them. Machines in old diving gear, walking like men.\"", journal: { kind: "lore", text: "The things that walk out of the reservoir are machines in old diving gear, moving like the crew that drowned." } } },
+          { id: "base", label: "Ask what the base was for",
+            check: { kind: "history", dc: 12 },
+            success: { text: "\"Listening post, in the war. Had a guard robot that wore its builder's face. My cousin swore it still said his name on the radio.\"", journal: { kind: "clue", text: "The base's guard robot wears the face of the man who built it. His name might be on the memorial in the wreck yard." }, setFlag: "face" },
+            failure: { text: "She shrugs. \"Before my time. Ask the dead.\"" } },
+          { id: "advance", label: "Talk her into paying some up front",
+            check: { kind: "persuasion", dc: 13 },
+            success: { text: "She sighs, counts out a fold of paper scrip from a tin and slides it across. \"Don't make me regret it.\"", gold: 10 },
+            failure: { text: "\"Cash when it's done. That's the deal.\" She won't hear another word about it.", closeTopic: true } },
+        ],
+      },
+      look: [
+        { id: "radio", label: "Listen closely to the ping on the radio",
+          check: { kind: "arcana", dc: 11 },
+          success: { text: "Under the static the ping has a rhythm: four, one, seven, over and over. An old door code, broadcast on a loop.", journal: { kind: "clue", text: "The beacon repeats 4-1-7. It could be a door code." }, setFlag: "code" },
+          failure: { text: "Just a ping. It sets your teeth on edge." } },
+      ],
       choices: [
         { id: "ask", label: "Ask the locals what they know", tags: ["curious", "cautious", "kind"],
           check: { kind: "insight", dc: 10, who: "best" },
@@ -41,6 +63,12 @@ export const DEAD_SIGNAL: AdventureModule = {
       art: "/art/paddies.png",
       lighting: "outdoor flooded rice paddies, night, rain, a huge silent war machine silhouette against the sky",
       text: "Past the stilt houses, the raised path to the reservoir splits. The main path winds past the old wreck yard at the jungle's edge. A shortcut cuts straight across paddies poisoned by leaking war-surplus drums. Out over the water, small lights drift and bob.",
+      look: [
+        { id: "drums", label: "Look at how the drums are leaking",
+          check: { kind: "nature", dc: 11 },
+          success: { text: "Where the reeds grow thick, the water is clean. A careful walker could keep to the reeds most of the way across.", journal: { kind: "clue", text: "On the poisoned paddies, keep to the reeds: the water there is clean." }, edge: "save:con" },
+          failure: { text: "Rusty drums, oily water. Your eyes water just looking." } },
+      ],
       choices: [
         { id: "main", label: "Take the main track past the wreck yard", tags: ["cautious", "kind"],
           success: { text: "Slow and rutted, but safe.", goto: "graveyard" } },
@@ -60,6 +88,14 @@ export const DEAD_SIGNAL: AdventureModule = {
       art: "/art/yard.png",
       lighting: "outdoor scrapyard at the jungle edge, night, rain, one broken floodlight",
       text: "Rows of dead robots and burnt-out walkers lie half-sunk in the mud, vines growing through them. A memorial wall lists the base crew who went down with it. One pile of scrap is newer than the rest, and something under it is humming.",
+      look: [
+        { id: "builder", label: "Search the memorial for the guard robot's builder", requiresFlag: "face",
+          check: { kind: "investigation", dc: 10 },
+          success: { text: "Under \"Technical crew\", one name has a tiny robot head scratched beside it: Sgt. Aldous Crane.", setFlag: "name", journal: { kind: "clue", text: "The guard robot's builder was Sgt. Aldous Crane. The robot may answer to his name." } },
+          failure: { text: "Too many names, too much rust." } },
+        { id: "tracks", label: "Fresh tracks between the wrecks", hidden: 13,
+          success: { text: "Bare footprints, small and uneven, someone limping. They lead to a wreck with a blanket hung over the hatch. Someone is hiding here, and they're hurt.", journal: { kind: "lore", text: "Scavengers live in the wreck yard, even with the machines waking up." } } },
+      ],
       choices: [
         { id: "read", label: "Read the memorial wall", tags: ["curious", "cautious"],
           check: { kind: "investigation", dc: 12, who: "best" },
@@ -97,6 +133,16 @@ export const DEAD_SIGNAL: AdventureModule = {
       art: "/art/paddies.png",
       lighting: "outdoor dam reservoir in the jungle hills, night, rain, black water",
       text: "The old pump station sits half-sunk in black water. Through the murk you can see a flooded intake pipe leading down, and a heavy blast door with a card reader. Somewhere below, the beacon pings once.",
+      look: [
+        { id: "current", label: "Watch the water around the intake",
+          check: { kind: "survival", dc: 12 },
+          success: { text: "Every few minutes the pull slackens for a breath or two. Time the dive to that and the swim is half as hard.", journal: { kind: "clue", text: "The intake's pull slackens every few minutes. Time a swim to it." }, edge: "athletics" },
+          failure: { text: "Black water, sucking at the pipe. That's all you can tell." } },
+        { id: "reader", label: "Pry open the card reader", risky: true,
+          check: { kind: "arcana", dc: 13 },
+          success: { text: "Behind the cover, a sticky note gone brown with age: 4-1-7. Some things never change.", setFlag: "code", journal: { kind: "clue", text: "The blast door code is 4-1-7." } },
+          failure: { text: "A fat blue spark jumps to your fingers.", damage: "1d4" } },
+      ],
       choices: [
         { id: "swim", label: "Dive in and swim down the intake", tags: ["bold"],
           check: { kind: "athletics", dc: 13, who: "all" },
@@ -104,6 +150,8 @@ export const DEAD_SIGNAL: AdventureModule = {
           failure: { text: "The cold and the suction batter you before you reach air.", goto: "tunnel", effects: { damage: "1d6", damageTo: "party" } } },
         { id: "key", label: "Swipe the keycard at the blast door", requiresFlag: "key", tags: ["sly", "cautious"],
           success: { text: "The reader blinks green. Pumps groan to life, the water drains, and the way down lies open.", goto: "tunnel" } },
+        { id: "code", label: "Punch 4-1-7 into the blast door's keypad", requiresFlag: "code", tags: ["curious", "cautious"],
+          success: { text: "The keypad chirps an old, happy chime. Pumps groan to life, the water drains, and the way down lies open.", goto: "tunnel" } },
         { id: "search", label: "Search for a dry way in", tags: ["cautious", "curious"],
           check: { kind: "perception", dc: 12, who: "best" },
           success: { text: "Behind the pump housing, a maintenance hatch leads down into the base.", goto: "tunnel" },
@@ -120,6 +168,14 @@ export const DEAD_SIGNAL: AdventureModule = {
       art: "/art/tunnel.png",
       lighting: "underground concrete corridor, no sky, red emergency lights",
       text: "The corridor drips. Broken robot parts are scattered along the floor, and a thin red laser beam crosses the passage at ankle height. Ahead, the beacon's ping is close enough to feel in your teeth.",
+      look: [
+        { id: "parts", label: "Study the scattered robot parts",
+          check: { kind: "investigation", dc: 12 },
+          success: { text: "The parts all lie in a line, just past the beam. Whatever broke them was hit from the ceiling. Step where they fell and you're out of the turret's view.", journal: { kind: "clue", text: "Stepping where the robot parts lie keeps you out of the turret's sight." }, edge: "stealth" },
+          failure: { text: "Junk. Lots of it." } },
+        { id: "locker", label: "A dry locker above the waterline", hidden: 14,
+          success: { text: "Inside, wrapped in plastic: an army field dressing, still sealed.", item: "dressing" } },
+      ],
       choices: [
         { id: "sneak", label: "Step carefully over the laser", tags: ["cautious", "sly"],
           check: { kind: "stealth", dc: 12, who: "all" },
@@ -157,6 +213,25 @@ export const DEAD_SIGNAL: AdventureModule = {
       art: "/art/signal.png",
       lighting: "underground flooded control room, no sky, pulsing blue beacon light",
       text: "A command room, half flooded. In the middle a distress beacon pulses blue. Standing guard beside it is a tall android in a military coat, wearing a tired human face: the Warden. It turns to you. \"This base is under lockdown. Leave or be removed.\"",
+      talk: {
+        npc: "The Warden",
+        topics: [
+          { id: "guard", label: "Ask what it's guarding",
+            check: { kind: "insight", dc: 12 },
+            success: { text: "\"The lockdown order stands.\" Its eyes flick to the beacon, then away. It isn't angry. It's waiting for someone to tell it the war is over.", journal: { kind: "clue", text: "The Warden is still following a lockdown order. It might listen to someone it trusts." }, edge: "persuasion" },
+            failure: { text: "\"Leave or be removed.\"" } },
+          { id: "orders", label: "Demand to know who gave the order", risky: true,
+            check: { kind: "intimidation", dc: 14 },
+            success: { text: "\"Authority Command, Southern Listening Group.\" A pause. \"They stopped answering thirty-eight years ago.\"", journal: { kind: "lore", text: "The base belonged to an Authority listening group that went silent nearly forty years ago." } },
+            failure: { text: "\"Hostile intent noted.\" The beacon shrieks and the noise slaps you off your feet.", damage: "1d4", closeTopic: true } },
+        ],
+      },
+      look: [
+        { id: "beacon", label: "Study the beacon's pulse",
+          check: { kind: "arcana", dc: 12 },
+          success: { text: "Each pulse charges the room. Between pulses, the beacon's casing is wide open and powerless. Hit it then.", journal: { kind: "clue", text: "Hit the beacon between its pulses, when it's unprotected." }, edge: "athletics" },
+          failure: { text: "Blue light, in and out, like breathing." } },
+      ],
       choices: [
         { id: "name", label: "Call it by the face it wears: Aldous Crane", requiresFlag: "name", tags: ["kind", "curious"],
           check: { kind: "persuasion", dc: 10, who: "best" },
