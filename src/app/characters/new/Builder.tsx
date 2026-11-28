@@ -156,7 +156,7 @@ export function Builder() {
           initial={cleanLook(c.look, c as CharacterChoices)}
           confirm="Next"
           onConfirm={(look) => pick({ look }, "review")}
-          note="You can change your look later from your character sheet."
+          note="You can repaint from your character sheet, once every 3 days."
         />
         {back("name")}
       </>

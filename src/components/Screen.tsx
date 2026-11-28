@@ -17,6 +17,8 @@ export function Screen({
   menu = true,
   menuItems = [],
   overlay,
+  artFit = "cover",
+  artContent,
   children,
 }: {
   art?: string | null;
@@ -28,20 +30,30 @@ export function Screen({
   /** Extra menu entries for this screen (e.g. Party status), listed first. */
   menuItems?: { href: string; label: string }[];
   overlay?: ReactNode;
+  /** "contain" shows a non-4:3 picture (a square portrait) whole, with black bars. */
+  artFit?: "cover" | "contain";
+  /** Something to show in the art window instead of a picture (e.g. "painting..."). */
+  artContent?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <main className="crt">
       <div className="monitor">
-        {art && (
+        {artContent ? (
           <div className="banner">
+            <div className="art-fill">{artContent}</div>
+            {overlay}
+          </div>
+        ) : art ? (
+          <div className={`banner${artFit === "contain" ? " contain" : ""}`}>
             {/* Pixel art is tiny (192x144); the browser scales it up without smoothing. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={art} alt={artAlt} width={192} height={144} />
             {overlay}
           </div>
+        ) : (
+          overlay
         )}
-        {!art && overlay}
         <div className="titlebar">
           <span className="t-title">{title}</span>
           {status && <span className="t-status">{status}</span>}

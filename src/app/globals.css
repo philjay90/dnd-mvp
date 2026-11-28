@@ -350,3 +350,9 @@ details.section[open] > summary::before { content: "\25BC  "; }
 .chip .box { color: var(--accent); }
 .chip.on { border-color: var(--accent); background: rgba(242, 193, 78, 0.14); }
 .chip:has(input:focus-visible) { outline: 2px solid var(--accent); }
+
+/* A square portrait shown whole in the 4:3 art window. */
+.banner.contain img { object-fit: contain; background: #050505; }
+.art-fill { aspect-ratio: 4 / 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  line-height: 1.15; background: #050505; }
+.art-fill .big-initial { font-size: 5em; line-height: 1; }
