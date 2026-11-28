@@ -63,3 +63,15 @@ describe("fight target", () => {
     }
   });
 });
+
+describe("boat art", () => {
+  it("shows the skiff once the party has one, otherwise the raft", async () => {
+    const { sceneArt, getScene } = await import("../src/engine/adventure");
+    const { TUTORIAL } = await import("../src/engine/modules/tutorial");
+    for (const id of ["launch", "fight"]) {
+      const s = getScene(TUTORIAL, id);
+      expect(sceneArt(s, { flags: [] })).toBe("/art/raft.png");
+      expect(sceneArt(s, { flags: ["skiff"] })).toBe("/art/skiff.png");
+    }
+  });
+});

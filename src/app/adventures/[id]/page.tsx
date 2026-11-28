@@ -8,7 +8,7 @@ import { Screen } from "@/components/Screen";
 import { ArtModal, ResultSequence, type ResultStep } from "@/components/Overlay";
 import { requireUser } from "@/lib/auth";
 import { humanVoters, maybeResolve, toSeats, type AdventureRow, type TurnLog } from "@/lib/game";
-import { checkName, getScene, optionsFor, type AdventureState, type Check, type Seat } from "@/engine/adventure";
+import { checkName, getScene, sceneArt, optionsFor, type AdventureState, type Check, type Seat } from "@/engine/adventure";
 import { PLANS } from "@/engine/combat";
 import { companionPortrait } from "@/engine/companions";
 import { Portrait } from "@/components/Portrait";
@@ -69,7 +69,7 @@ export default async function AdventurePage({
     const prevScene = adv.module.scenes.find((s) => s.id === log.sceneId) ?? scene;
     return (
       <Screen
-        art={prevScene.art}
+        art={sceneArt(prevScene, adv.state)}
         music={sceneMusic(prevScene)}
         title={prevScene.title}
         status={`Turn ${log.turn} result`}
@@ -112,7 +112,7 @@ export default async function AdventurePage({
 
   return (
     <Screen
-      art={scene.art}
+      art={sceneArt(scene, adv.state)}
       music={finished ? "public" : sceneMusic(scene)}
       title={finished && !scene.ending ? "The End" : scene.title}
       status={status}
