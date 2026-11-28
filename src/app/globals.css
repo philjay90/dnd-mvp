@@ -329,3 +329,24 @@ details.section[open] > summary::before { content: "\25BC  "; }
 .estatus .pcell.down > span:first-child { color: var(--dim); text-decoration: line-through; }
 .pstatus .slots { font-size: 0.85em; color: var(--wizard); }
 .scroll-hint { position: sticky; bottom: -6px; margin: 0 -8px -6px; padding: 10px 8px 2px; text-align: right; color: var(--accent); font-size: 0.85em; pointer-events: none; background: linear-gradient(rgba(8,10,8,0), rgba(8,10,8,0.97) 55%); }
+
+/* --- Portraits and the look picker --------------------------------------- */
+.portrait { display: inline-flex; align-items: center; justify-content: center; flex: none; vertical-align: middle;
+  image-rendering: pixelated; image-rendering: crisp-edges; background: #000; border: 2px solid var(--line); border-radius: 3px; }
+.portrait.placeholder { font-size: 1.4em; }
+.cls-border-fighter { border-color: var(--fighter); } .cls-border-rogue { border-color: var(--rogue); }
+.cls-border-cleric { border-color: var(--cleric); } .cls-border-wizard { border-color: var(--wizard); }
+.sheet-head { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 6px; }
+.sheet-head p { margin: 0; }
+.who-row { display: flex; gap: 8px; align-items: center; margin: 0 0 4px; }
+.slider { display: block; margin: 6px 0; color: var(--text); }
+.slider b { color: var(--accent); font-weight: normal; }
+.slider input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
+.chips { border: 0; padding: 0; margin: 6px 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.chips legend { color: var(--dim); padding: 0; margin-bottom: 3px; width: 100%; }
+.chip { display: inline-flex; align-items: center; gap: 2px; margin: 0; padding: 4px 6px; min-height: 36px; color: var(--text);
+  border: 2px solid var(--line); border-radius: 4px; cursor: pointer; }
+.chip input { position: absolute; opacity: 0; pointer-events: none; }
+.chip .box { color: var(--accent); }
+.chip.on { border-color: var(--accent); background: rgba(242, 193, 78, 0.14); }
+.chip:has(input:focus-visible) { outline: 2px solid var(--accent); }

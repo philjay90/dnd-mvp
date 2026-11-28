@@ -7,6 +7,8 @@ import { requireUser } from "@/lib/auth";
 import { humanVoters, maybeResolve, toSeats, type AdventureRow, type TurnLog } from "@/lib/game";
 import { checkName, getScene, optionsFor, type AdventureState, type Check, type Seat } from "@/engine/adventure";
 import { PLANS } from "@/engine/combat";
+import { companionPortrait } from "@/engine/companions";
+import { Portrait } from "@/components/Portrait";
 import { BACKGROUNDS } from "@/engine/srd/backgrounds";
 import { signed, type Ability, type SkillId } from "@/engine/srd/core";
 import { castVote, markSeen } from "../actions";
@@ -38,6 +40,17 @@ export default async function AdventurePage({
   ]);
 
   const seats = toSeats(adv.seats);
+  // Portraits: players' saved characters, and the companions' built-in ones.
+  const charIds = adv.seats.map((s) => s.characterId).filter((x): x is string => !!x);
+  const { data: portraitRows } = charIds.length
+    ? await supabase.from("characters").select("id, portrait_url").in("id", charIds)
+    : { data: [] as { id: string; portrait_url: string | null }[] };
+  const portraits: Record<string, string | null> = Object.fromEntries(
+    adv.seats.map((s) => [
+      s.id,
+      s.id.startsWith("c:") ? companionPortrait(s.id.slice(2)) : (portraitRows?.find((r) => r.id === s.characterId)?.portrait_url ?? null),
+    ]),
+  );
   const seatById = new Map(seats.map((s) => [s.id, s]));
   const mySeat = seats.find((s) => s.id === `u:${user.id}`);
   const scene = getScene(adv.module, adv.state.sceneId);
@@ -109,7 +122,7 @@ export default async function AdventurePage({
             }
           >
             <div className="art-modal-body">
-              <PartyStatus seats={seats} state={adv.state} />
+              <PartyStatus seats={seats} state={adv.state} portraits={portraits} />
             </div>
           </ArtModal>
         ) : undefined
@@ -185,7 +198,7 @@ function checkHint(kind: string, who: "best" | "all", awake: Seat[], me?: Seat):
 }
 
 /** Everyone's HP (and spell slots), for the menu's Party status pop-up. */
-function PartyStatus({ seats, state }: { seats: Seat[]; state: AdventureState }) {
+function PartyStatus({ seats, state, portraits }: { seats: Seat[]; state: AdventureState; portraits: Record<string, string | null> }) {
   return (
     <>
       <div className="pstatus">
@@ -196,6 +209,7 @@ function PartyStatus({ seats, state }: { seats: Seat[]; state: AdventureState })
           const slots = s.sheet.spellcasting?.slots.map((sl) => `${res?.slots[String(sl.level)] ?? sl.count}/${sl.count}`);
           return (
             <div key={s.id} className="pcell">
+              <Portrait url={portraits[s.id]} name={s.sheet.name} classId={s.sheet.classId} size={44} />
               <span className={`cls-${s.sheet.classId}`}>
                 {s.sheet.name}
                 {s.id.startsWith("c:") ? <span className="dim"> (AI)</span> : null}

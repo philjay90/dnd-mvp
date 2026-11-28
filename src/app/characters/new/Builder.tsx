@@ -8,8 +8,10 @@ import { SPECIES } from "@/engine/srd/species";
 import { CLASSES } from "@/engine/srd/classes";
 import { BACKGROUNDS } from "@/engine/srd/backgrounds";
 import { createCharacter } from "../actions";
+import { LookPicker } from "@/components/LookPicker";
+import { cleanLook } from "@/engine/looks";
 
-type Step = "start" | "species" | "variant" | "class" | "background" | "name" | "review";
+type Step = "start" | "species" | "variant" | "class" | "background" | "name" | "look" | "review";
 
 export function Builder() {
   const [step, setStep] = useState<Step>("start");
@@ -56,7 +58,7 @@ export function Builder() {
   if (step === "species") {
     return (
       <>
-        <p>Step 1 of 4. What are you?</p>
+        <p>Step 1 of 5. What are you?</p>
         <Pick
           layout="grid"
           options={SPECIES.map((s) => ({ id: s.id, title: s.name, sub: s.blurb }))}
@@ -75,7 +77,7 @@ export function Builder() {
   if (step === "variant" && species?.variants) {
     return (
       <>
-        <p>Step 1 of 4. Choose your {species.variantLabel?.toLowerCase()}.</p>
+        <p>Step 1 of 5. Choose your {species.variantLabel?.toLowerCase()}.</p>
         <Pick
           layout="grid"
           options={species.variants.map((v) => ({ id: v.id, title: v.name, sub: v.note }))}
@@ -91,7 +93,7 @@ export function Builder() {
   if (step === "class") {
     return (
       <>
-        <p>Step 2 of 4. How do you fight?</p>
+        <p>Step 2 of 5. How do you fight?</p>
         <Pick
           layout="grid"
           options={CLASSES.map((k) => ({ id: k.id, title: k.name, sub: k.blurb, className: `only-${k.id}` }))}
@@ -107,7 +109,7 @@ export function Builder() {
   if (step === "background") {
     return (
       <>
-        <p>Step 3 of 4. What did you do before adventuring?</p>
+        <p>Step 3 of 5. What did you do before adventuring?</p>
         <Pick
           layout="grid"
           options={BACKGROUNDS.map((b) => ({ id: b.id, title: b.name, sub: b.blurb }))}
@@ -128,13 +130,13 @@ export function Builder() {
           const name = String(new FormData(e.currentTarget).get("name") ?? "");
           try {
             buildCharacter({ ...(c as CharacterChoices), name });
-            pick({ name }, "review");
+            pick({ name }, "look");
           } catch (err) {
             setError((err as Error).message);
           }
         }}
       >
-        <p>Step 4 of 4. What do they call you?</p>
+        <p>Step 4 of 5. What do they call you?</p>
         <label htmlFor="name">Character name</label>
         <input id="name" name="name" type="text" defaultValue={c.name ?? ""} required minLength={2} maxLength={30} autoFocus />
         {error && <p className="error" role="alert">{error}</p>}
@@ -143,6 +145,21 @@ export function Builder() {
           {back(c.backgroundId && !PREMADES.some((p) => p.name === c.name) ? "background" : "start")}
         </div>
       </form>
+    );
+  }
+
+  if (step === "look") {
+    return (
+      <>
+        <p>Step 5 of 5. How do you look? The game paints your portrait from this.</p>
+        <LookPicker
+          initial={cleanLook(c.look, c as CharacterChoices)}
+          confirm="Next"
+          onConfirm={(look) => pick({ look }, "review")}
+          note="You can change your look later from your character sheet."
+        />
+        {back("name")}
+      </>
     );
   }
 
@@ -172,8 +189,9 @@ export function Builder() {
         >
           {pending ? "Saving..." : "Save character"}
         </button>
-        {back("name")}
+        {back("look")}
       </div>
+      <p className="dim line">Saving also paints your pixel-art portrait. It takes about half a minute.</p>
     </>
   );
 }

@@ -4,7 +4,8 @@ import { Choices, Screen } from "@/components/Screen";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buildCharacter, type CharacterChoices } from "@/engine/character";
 import { requireUser } from "@/lib/auth";
-import { COMPANIONS, getCompanion, PERSONALITY_TEXT } from "@/engine/companions";
+import { COMPANIONS, companionPortrait, getCompanion, PERSONALITY_TEXT } from "@/engine/companions";
+import { Portrait } from "@/components/Portrait";
 import { beginChosen, requestAdventure } from "../../adventures/actions";
 import { MODULES } from "@/engine/modules/drowned-bell";
 import { Pick } from "@/components/Pick";
@@ -29,7 +30,7 @@ export default async function PartyPage({
 
   const { data: members } = await supabase
     .from("party_members")
-    .select("user_id, character_id, joined_at, profiles(display_name), characters(name, choices)")
+    .select("user_id, character_id, joined_at, profiles(display_name), characters(name, choices, portrait_url)")
     .eq("party_id", id)
     .order("joined_at");
   const { data: myChars } = await supabase.from("characters").select("id, name").eq("owner_id", user.id).order("created_at");
@@ -154,10 +155,12 @@ export default async function PartyPage({
       <h2>At the table</h2>
       {members?.map((m) => {
         const prof = one(m.profiles) as { display_name: string } | null;
-        const ch = one(m.characters) as { name: string; choices: CharacterChoices } | null;
+        const ch = one(m.characters) as { name: string; choices: CharacterChoices; portrait_url: string | null } | null;
         const s = ch ? buildCharacter(ch.choices) : null;
         return (
-          <p className="line" key={m.user_id}>
+          <p className="who-row" key={m.user_id}>
+            {s ? <Portrait url={ch!.portrait_url} name={s.name} classId={s.classId} size={40} /> : null}
+            <span>
             {prof?.display_name ?? "?"}:{" "}
             {m.character_id && s ? (
               <Link className={`link cls-${s.classId}`} href={`/characters/${m.character_id}`}>
@@ -166,13 +169,15 @@ export default async function PartyPage({
             ) : (
               <span className="dim">no character yet</span>
             )}
+            </span>
           </p>
         );
       })}
       {companions.map((c) => {
         const s = buildCharacter(c.choices);
         return (
-          <div className="line" key={c.id}>
+          <div className="who-row" key={c.id}>
+            <Portrait url={companionPortrait(c.id)} name={s.name} classId={s.classId} size={40} />
             <span className="dim">AI:</span> <span className={`cls-${s.classId}`}>{s.name}, {s.species.name} {s.className}</span>{" "}
             <form action={dismissCompanion.bind(null, party.id, c.id)} style={{ display: "inline" }}>
               <SubmitButton className="linkbtn" pendingText="...">dismiss</SubmitButton>

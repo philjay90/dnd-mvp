@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Choices, Screen } from "@/components/Screen";
+import { Portrait } from "@/components/Portrait";
 import { supabaseServer } from "@/lib/supabase/server";
 import { signOut } from "./login/actions";
 
@@ -31,7 +32,7 @@ export default async function Home() {
 
   const [{ data: profile }, { data: chars }, { data: parties }] = await Promise.all([
     supabase.from("profiles").select("display_name").eq("id", data.user.id).single(),
-    supabase.from("characters").select("id, name, choices").eq("owner_id", data.user.id).order("created_at"),
+    supabase.from("characters").select("id, name, choices, portrait_url").eq("owner_id", data.user.id).order("created_at"),
     supabase.from("party_members").select("party_id, parties(name)").eq("user_id", data.user.id),
   ]);
 
@@ -45,6 +46,7 @@ export default async function Home() {
           {chars.map((c) => (
             <li key={c.id}>
               <Link href={`/characters/${c.id}`}>
+                <Portrait url={c.portrait_url} name={c.name} classId={(c.choices as { classId: string }).classId} size={36} />
                 <span>
                   {c.name}
                   <span className="sub">{describe(c.choices)}</span>

@@ -24,6 +24,8 @@ export interface CharacterChoices {
   variantId?: string;
   classId: string;
   backgroundId: string;
+  /** Portrait options (see looks.ts). Doesn't affect the rules. */
+  look?: import("./looks").Look;
 }
 
 export interface CharacterSheet {

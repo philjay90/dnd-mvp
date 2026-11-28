@@ -1,8 +1,12 @@
 "use server";
 
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { buildCharacter, InvalidCharacter, type CharacterChoices } from "@/engine/character";
+import { cleanLook, LOOK_CATEGORIES } from "@/engine/looks";
 import { requireUser } from "@/lib/auth";
+import { claimPortrait, runPortrait } from "@/lib/portraits";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export async function createCharacter(choices: CharacterChoices): Promise<{ error: string }> {
   const { supabase, user } = await requireUser();
@@ -14,6 +18,7 @@ export async function createCharacter(choices: CharacterChoices): Promise<{ erro
     classId: String(choices.classId ?? ""),
     backgroundId: String(choices.backgroundId ?? ""),
   };
+  clean.look = cleanLook(choices.look, clean);
   let sheet;
   try {
     sheet = buildCharacter(clean);
@@ -27,7 +32,24 @@ export async function createCharacter(choices: CharacterChoices): Promise<{ erro
     .select("id")
     .single();
   if (error) return { error: "Couldn't save your character. Try again." };
+  if ((await claimPortrait(data.id, user.id)).ok) after(() => runPortrait(data.id, clean));
   redirect(`/characters/${data.id}`);
+}
+
+/** Change a character's look and repaint the portrait (limited per day). */
+export async function repaintPortrait(characterId: string, form: FormData) {
+  const { supabase, user } = await requireUser();
+  const { data: ch } = await supabase.from("characters").select("id, owner_id, choices").eq("id", characterId).maybeSingle();
+  if (!ch || ch.owner_id !== user.id) redirect("/");
+  const choices = ch.choices as CharacterChoices;
+  const raw: Record<string, unknown> = { build: Number(form.get("build")), age: Number(form.get("age")) };
+  for (const cat of LOOK_CATEGORIES) raw[cat.id] = form.get(cat.id);
+  const next: CharacterChoices = { ...choices, look: cleanLook(raw, choices) };
+  const claim = await claimPortrait(characterId, user.id);
+  if (!claim.ok) redirect(`/characters/${characterId}?e=${encodeURIComponent(claim.reason)}`);
+  await supabaseAdmin()!.from("characters").update({ choices: next }).eq("id", characterId);
+  after(() => runPortrait(characterId, next));
+  redirect(`/characters/${characterId}`);
 }
 
 export async function deleteCharacter(id: string) {

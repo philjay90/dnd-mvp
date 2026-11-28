@@ -27,23 +27,28 @@ export const PERSONALITY_TEXT: Record<Personality, string> = {
 
 export const COMPANIONS: Companion[] = [
   { id: "gorrim", personality: "bold", bio: "A goliath sellsword who thinks every problem is a door to kick.",
-    choices: { name: "Gorrim", speciesId: "goliath", variantId: "stone", classId: "fighter", backgroundId: "soldier" } },
+    choices: { name: "Gorrim", speciesId: "goliath", variantId: "stone", classId: "fighter", backgroundId: "soldier", look: { build: 4, age: 2, skin: "grey", hair: "bald", hairColor: "black", face: "scar", expression: "stern", colour: "crimson" } } },
   { id: "sefa", personality: "kind", bio: "A soft-spoken human healer who still believes in everyone.",
-    choices: { name: "Sefa", speciesId: "human", classId: "cleric", backgroundId: "acolyte" } },
+    choices: { name: "Sefa", speciesId: "human", classId: "cleric", backgroundId: "acolyte", look: { build: 2, age: 2, skin: "dark", hair: "long", hairColor: "black", face: "clean", expression: "calm", colour: "white" } } },
   { id: "nimble", personality: "sly", bio: "A gnome pickpocket with an alibi for everything.",
-    choices: { name: "Nimble", speciesId: "gnome", variantId: "forest", classId: "rogue", backgroundId: "criminal" } },
+    choices: { name: "Nimble", speciesId: "gnome", variantId: "forest", classId: "rogue", backgroundId: "criminal", look: { build: 1, age: 1, skin: "fair", hair: "wild", hairColor: "blond", face: "clean", expression: "grin", colour: "ochre" } } },
   { id: "ashka", personality: "curious", bio: "A tiefling scholar chasing a half-read prophecy.",
-    choices: { name: "Ashka", speciesId: "tiefling", variantId: "infernal", classId: "wizard", backgroundId: "sage" } },
+    choices: { name: "Ashka", speciesId: "tiefling", variantId: "infernal", classId: "wizard", backgroundId: "sage", look: { build: 1, age: 2, skin: "red", hair: "long", hairColor: "black", face: "clean", expression: "sly", colour: "violet" } } },
   { id: "dagny", personality: "cautious", bio: "A dwarf veteran who has seen what happens to the reckless.",
-    choices: { name: "Dagny", speciesId: "dwarf", classId: "fighter", backgroundId: "soldier" } },
+    choices: { name: "Dagny", speciesId: "dwarf", classId: "fighter", backgroundId: "soldier", look: { build: 3, age: 3, skin: "fair", hair: "braids", hairColor: "auburn", face: "tattoo", expression: "determined", colour: "blue" } } },
   { id: "rook", personality: "greedy", bio: "A halfling treasure hunter with debts in three cities.",
-    choices: { name: "Rook", speciesId: "halfling", classId: "rogue", backgroundId: "criminal" } },
+    choices: { name: "Rook", speciesId: "halfling", classId: "rogue", backgroundId: "criminal", look: { build: 1, age: 1, skin: "olive", hair: "short", hairColor: "brown", face: "stubble", expression: "grin", colour: "green" } } },
   { id: "vaelith", personality: "curious", bio: "A wood elf priest who talks to old trees and older gods.",
-    choices: { name: "Vaelith", speciesId: "elf", variantId: "wood", classId: "cleric", backgroundId: "sage" } },
+    choices: { name: "Vaelith", speciesId: "elf", variantId: "wood", classId: "cleric", backgroundId: "sage", look: { build: 1, age: 3, skin: "brown", hair: "long", hairColor: "white", face: "clean", expression: "calm", colour: "green" } } },
   { id: "kerrax", personality: "bold", bio: "A dragonborn battle-mage who solves things with fire.",
-    choices: { name: "Kerrax", speciesId: "dragonborn", variantId: "red", classId: "wizard", backgroundId: "soldier" } },
+    choices: { name: "Kerrax", speciesId: "dragonborn", variantId: "red", classId: "wizard", backgroundId: "soldier", look: { build: 3, age: 2, skin: "red", hair: "bald", hairColor: "black", face: "clean", expression: "stern", colour: "black" } } },
 ];
 
 export function getCompanion(id: string): Companion | undefined {
   return COMPANIONS.find((c) => c.id === id);
+}
+
+/** Pre-painted portrait for each companion (public/portraits). */
+export function companionPortrait(id: string): string {
+  return `/portraits/${id}.png`;
 }
