@@ -79,16 +79,22 @@ export function wantTheme(theme: MusicTheme) {
   sync();
 }
 
+/**
+ * Phones only allow sound from inside a tap, and iPhones count the END of a
+ * touch (touchend / pointerup / click), not the start. So listen for all of
+ * them, and keep listening: iOS can pause audio again (screen lock, a call,
+ * switching apps), and the next tap must wake it.
+ */
 function listen() {
   if (listening || typeof window === "undefined") return;
   listening = true;
-  const go = () => {
-    window.removeEventListener("pointerdown", go, true);
-    window.removeEventListener("keydown", go, true);
-    unlock();
+  const wake = () => {
+    if (!musicOn()) return;
+    if (!ctx || ctx.state !== "running") unlock();
   };
-  window.addEventListener("pointerdown", go, true);
-  window.addEventListener("keydown", go, true);
+  for (const ev of ["pointerup", "touchend", "click", "keydown"]) {
+    window.addEventListener(ev, wake, { capture: true, passive: true });
+  }
   document.addEventListener("visibilitychange", () => {
     if (!ctx) return;
     if (document.hidden) void ctx.suspend();
@@ -100,6 +106,16 @@ function unlock() {
   unlocked = true;
   if (!musicOn()) return;
   if (!ctx) {
+    // iPhone: play like a game/music app, not as a "notification" sound that
+    // the ring/silent switch mutes (Safari 17+; older versions ignore this).
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (session) {
+      try {
+        session.type = "playback";
+      } catch {
+        /* not supported */
+      }
+    }
     const AC =
       window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
