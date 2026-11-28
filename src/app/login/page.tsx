@@ -5,7 +5,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { mode } = await searchParams;
   const signup = mode === "signup";
   return (
-    <Screen art="/art/road.png" title={signup ? "A new face" : "Sign in"} menu={false}>
+    <Screen art="/art/wasteland.png" title={signup ? "A new face" : "Sign in"} menu={false}>
       <p>{signup ? "The innkeeper squints. \"Haven't seen you before. Name?\"" : "\"Back again? Remind me who you are.\""}</p>
       <LoginForm key={signup ? "up" : "in"} mode={signup ? "signup" : "signin"} />
     </Screen>

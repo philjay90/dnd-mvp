@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { COMPANIONS, companionPortrait, getCompanion, PERSONALITY_TEXT } from "@/engine/companions";
 import { Portrait } from "@/components/Portrait";
 import { beginChosen, requestAdventure } from "../../adventures/actions";
-import { MODULES } from "@/engine/modules/drowned-bell";
+import { MODULES } from "@/engine/modules/dead-signal";
 import { Pick } from "@/components/Pick";
 import { addCompanions, chooseCharacterFrom, dismissCompanion, leaveParty } from "../actions";
 
@@ -98,7 +98,7 @@ export default async function PartyPage({
     );
 
   return (
-    <Screen art="/art/tavern.png" title={party.name} status={`${seats}/4`}>
+    <Screen art="/art/bar.png" title={party.name} status={`${seats}/4`}>
       <p className="line">
         Invite code: <span className="code">{party.invite_code}</span>
       </p>

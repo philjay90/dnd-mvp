@@ -59,17 +59,17 @@ describe("character builder", () => {
     expect(abilityScores("wizard", "sage")).toMatchObject({ int: 17, con: 15 });
   });
 
-  it("computes the orc fighter premade correctly", () => {
+  it("computes the Scrapper Exo premade correctly", () => {
     const s = buildCharacter(PREMADES[0]);
-    // HP: 10 + 6 + 6 + 3 x Con mod(+2) = 28. AC: chain mail 16 + Defense 1 = 17.
+    // HP: 10 + 6 + 6 + 3 x Con mod(+2) = 28. AC: exo plating 16 + Hardened Frame 1 = 17.
     expect(s.maxHp).toBe(28);
     expect(s.ac).toBe(17);
-    expect(s.attacks[0]).toMatchObject({ name: "Greatsword", toHit: 5, damage: "2d6+3" });
+    expect(s.attacks[0]).toMatchObject({ name: "Shock Maul", toHit: 5, damage: "2d6+3" });
   });
 
-  it("gives the dwarf +1 HP per level and the human Tough", () => {
-    const dwarf = buildCharacter({ name: "Durn", speciesId: "dwarf", classId: "cleric", backgroundId: "acolyte" });
-    // Cleric d8: 8 + 5 + 5 + 3 x Con(+2) + 3 (dwarf) = 27
+  it("gives the Augment +1 HP per level and the human Tough", () => {
+    const dwarf = buildCharacter({ name: "Durn", speciesId: "augment", classId: "cleric", backgroundId: "acolyte" });
+    // Cleric d8: 8 + 5 + 5 + 3 x Con(+2) + 3 (Augment) = 27
     expect(dwarf.maxHp).toBe(27);
     const human = buildCharacter({ name: "Ann", speciesId: "human", classId: "cleric", backgroundId: "acolyte" });
     // 24 + 6 (Tough)
@@ -90,7 +90,7 @@ describe("character builder", () => {
   });
 
   it("requires a variant for species that have them", () => {
-    expect(() => buildCharacter({ name: "Vex", speciesId: "tiefling", classId: "rogue", backgroundId: "criminal" })).toThrow(InvalidCharacter);
+    expect(() => buildCharacter({ name: "Vex", speciesId: "rigged", classId: "rogue", backgroundId: "criminal" })).toThrow(InvalidCharacter);
   });
 
   it("rejects bad names and ids", () => {

@@ -189,7 +189,7 @@ export function buildCharacter(choices: CharacterChoices): CharacterSheet {
   ];
 
   const passivePerception = 10 + skills.find((s) => s.id === "perception")!.bonus;
-  const darkvision = choices.variantId === "drow" ? 120 : species.darkvision;
+  const darkvision = choices.variantId === "night" ? 120 : species.darkvision;
 
   return {
     name: choices.name.trim(),
@@ -224,8 +224,8 @@ export function buildCharacter(choices: CharacterChoices): CharacterSheet {
 
 /** Quick-pick characters for players who don't want to build one. */
 export const PREMADES: (CharacterChoices & { tagline: string })[] = [
-  { name: "Brakka", speciesId: "orc", classId: "fighter", backgroundId: "soldier", tagline: "Orc Fighter. Stands in front, refuses to fall." },
-  { name: "Wren", speciesId: "halfling", classId: "rogue", backgroundId: "criminal", tagline: "Halfling Rogue. Locks, traps and a knife in the dark." },
-  { name: "Thalia", speciesId: "dwarf", classId: "cleric", backgroundId: "acolyte", tagline: "Dwarf Cleric. Heals friends, flattens undead." },
-  { name: "Ilyas", speciesId: "elf", variantId: "high", classId: "wizard", backgroundId: "sage", tagline: "High Elf Wizard. Fragile, clever, explosive." },
+  { name: "Brakka", speciesId: "scrapper", classId: "fighter", backgroundId: "soldier", tagline: "Scrapper Exo. Stands in front, refuses to fall." },
+  { name: "Wren", speciesId: "human", classId: "rogue", backgroundId: "criminal", tagline: "Human Runner. Locks, cameras and a knife in the dark." },
+  { name: "Thalia", speciesId: "augment", classId: "cleric", backgroundId: "acolyte", tagline: "Augment Mender. Patches friends up, shuts machines down." },
+  { name: "Ilyas", speciesId: "facer", variantId: "scholar", classId: "wizard", backgroundId: "sage", tagline: "Facer Codebreaker. Fragile, clever, explosive." },
 ];

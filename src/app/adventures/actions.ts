@@ -9,7 +9,7 @@ import { runGeneration } from "@/lib/generate";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireUser } from "@/lib/auth";
 import { maybeResolve, SetupError, startAdventure } from "@/lib/game";
-import { getModule } from "@/engine/modules/drowned-bell";
+import { getModule } from "@/engine/modules/dead-signal";
 import { buildCharacter, type CharacterChoices } from "@/engine/character";
 
 export async function beginAdventure(partyId: string, moduleId: string) {

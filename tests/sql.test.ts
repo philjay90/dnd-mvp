@@ -100,8 +100,8 @@ describe("AI companions", () => {
   it("fills empty seats up to 4", async () => {
     const [r] = await as<{ id: string }>(users.e, `select create_party('Solo Run') as id`);
     pid = r.id;
-    for (const c of ["gorrim", "sefa", "nimble"]) await as(users.e, `select add_companion($1, $2)`, [pid, c]);
-    await expect(as(users.e, `select add_companion($1, 'ashka')`, [pid])).rejects.toThrow(/full/);
+    for (const c of ["brick", "sefa", "tick"]) await as(users.e, `select add_companion($1, $2)`, [pid, c]);
+    await expect(as(users.e, `select add_companion($1, 'ada')`, [pid])).rejects.toThrow(/full/);
     expect(await as(users.e, `select * from party_companions where party_id = $1`, [pid])).toHaveLength(3);
   });
   it("won't let outsiders add companions or see them", async () => {
@@ -116,7 +116,7 @@ describe("AI companions", () => {
     expect(await as(users.e, `select * from party_members where party_id = $1`, [pid])).toHaveLength(2);
   });
   it("members can dismiss companions", async () => {
-    await as(users.a, `delete from party_companions where party_id = $1 and companion_id = 'gorrim'`, [pid]);
+    await as(users.a, `delete from party_companions where party_id = $1 and companion_id = 'brick'`, [pid]);
     expect(await as(users.e, `select * from party_companions where party_id = $1`, [pid])).toHaveLength(1);
   });
 });
@@ -125,10 +125,10 @@ describe("votes", () => {
   let advId = "";
   beforeAll(async () => {
     const [p] = await as<{ id: string }>(users.b, `select create_party('Vote Test') as id`);
-    const seats = JSON.stringify([{ id: `u:${users.b}` }, { id: "c:gorrim" }]);
+    const seats = JSON.stringify([{ id: `u:${users.b}` }, { id: "c:brick" }]);
     const r = await db.query<{ id: string }>(
       `insert into adventures (party_id, module_id, module, seats, state, deadline)
-       values ($1, 'drowned-bell', '{}', $2, '{}', now() + interval '48 hours') returning id`,
+       values ($1, 'dead-signal', '{}', $2, '{}', now() + interval '48 hours') returning id`,
       [p.id, seats],
     );
     advId = r.rows[0].id;

@@ -197,7 +197,7 @@ function checkHint(kind: string, who: "best" | "all", awake: Seat[], me?: Seat):
   return parts.join(". ");
 }
 
-/** Everyone's HP (and spell slots), for the menu's Party status pop-up. */
+/** Everyone's HP (and charge cells), for the menu's Party status pop-up. */
 function PartyStatus({ seats, state, portraits }: { seats: Seat[]; state: AdventureState; portraits: Record<string, string | null> }) {
   return (
     <>
@@ -218,12 +218,12 @@ function PartyStatus({ seats, state, portraits }: { seats: Seat[]; state: Advent
                 <span style={{ width: `${pct}%` }} className={pct <= 25 ? "low" : pct <= 50 ? "mid" : undefined} />
               </span>
               <span className={h === 0 ? "error" : "dim"}>{h === 0 ? "KNOCKED OUT" : `HP ${h}/${s.sheet.maxHp}`}</span>
-              {slots && <span className="slots">Spell slots {slots.join(" · ")}</span>}
+              {slots && <span className="slots">Charge cells {slots.join(" · ")}</span>}
             </div>
           );
         })}
       </div>
-      <p className="dim">Gold: {state.gold}</p>
+      <p className="dim">Scrip: {state.gold}</p>
       {(state.knockouts?.length ?? 0) > 0 && (
         <p className="dim">
           Knocked out this adventure (a scar each at the end):{" "}

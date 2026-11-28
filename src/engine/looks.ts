@@ -37,23 +37,21 @@ export const LOOK_CATEGORIES: LookCategory[] = [
       { id: "olive", label: "Olive", prompt: "olive skin" },
       { id: "brown", label: "Brown", prompt: "brown skin" },
       { id: "dark", label: "Dark", prompt: "dark brown skin" },
-      { id: "grey", label: "Grey", prompt: "grey skin" },
-      { id: "green", label: "Green", prompt: "grey-green skin" },
-      { id: "red", label: "Red", prompt: "crimson skin" },
-      { id: "blue", label: "Blue", prompt: "ashen blue skin" },
+      { id: "sunburnt", label: "Sunburnt", prompt: "sunburnt, dusty skin" },
+      { id: "synthetic", label: "Synthetic", prompt: "smooth synthetic skin with faint seams" },
     ],
   },
   {
     id: "hair",
     label: "Hair",
     options: [
-      { id: "bald", label: "Bald", prompt: "bald head" },
-      { id: "short", label: "Short", prompt: "short hair" },
-      { id: "long", label: "Long", prompt: "long flowing hair" },
+      { id: "bald", label: "Bald", prompt: "shaved head" },
+      { id: "short", label: "Short", prompt: "short cropped hair" },
+      { id: "long", label: "Long", prompt: "long hair" },
       { id: "braids", label: "Braids", prompt: "braided hair" },
-      { id: "wild", label: "Wild", prompt: "wild untamed hair" },
-      { id: "topknot", label: "Topknot", prompt: "hair in a topknot" },
-      { id: "hood", label: "Hood", prompt: "wearing a deep hood" },
+      { id: "undercut", label: "Undercut", prompt: "undercut hair with shaved sides" },
+      { id: "messy", label: "Messy", prompt: "messy unwashed hair" },
+      { id: "hood", label: "Hood", prompt: "wearing a dusty hood" },
     ],
   },
   {
@@ -63,11 +61,10 @@ export const LOOK_CATEGORIES: LookCategory[] = [
       { id: "black", label: "Black", prompt: "black" },
       { id: "brown", label: "Brown", prompt: "brown" },
       { id: "auburn", label: "Auburn", prompt: "auburn" },
-      { id: "red", label: "Red", prompt: "fiery red" },
       { id: "blond", label: "Blond", prompt: "blond" },
       { id: "white", label: "White", prompt: "white" },
       { id: "grey", label: "Grey", prompt: "grey" },
-      { id: "blue", label: "Blue", prompt: "dark blue" },
+      { id: "dyed", label: "Dyed", prompt: "dyed teal" },
     ],
   },
   {
@@ -77,9 +74,11 @@ export const LOOK_CATEGORIES: LookCategory[] = [
       { id: "clean", label: "Clean", prompt: "clean-shaven" },
       { id: "stubble", label: "Stubble", prompt: "stubble" },
       { id: "beard", label: "Beard", prompt: "a short beard" },
-      { id: "longbeard", label: "Long beard", prompt: "a long braided beard" },
       { id: "scar", label: "Scar", prompt: "a scar across the face" },
-      { id: "tattoo", label: "Tattoos", prompt: "facial tattoos" },
+      { id: "eye", label: "Cyber eye", prompt: "one glowing cybernetic eye" },
+      { id: "jaw", label: "Metal jaw", prompt: "a scratched metal jaw plate" },
+      { id: "mask", label: "Rebreather", prompt: "a rebreather mask over the mouth" },
+      { id: "goggles", label: "Goggles", prompt: "dusty goggles pushed up on the forehead" },
     ],
   },
   {
@@ -92,30 +91,31 @@ export const LOOK_CATEGORIES: LookCategory[] = [
       { id: "calm", label: "Calm", prompt: "calm, kind expression" },
       { id: "sly", label: "Sly", prompt: "sly smirk" },
       { id: "weary", label: "Weary", prompt: "weary, haunted eyes" },
+      { id: "blank", label: "Blank", prompt: "blank, unreadable expression" },
     ],
   },
   {
     id: "colour",
     label: "Outfit colour",
     options: [
-      { id: "crimson", label: "Crimson", prompt: "crimson" },
-      { id: "green", label: "Green", prompt: "forest green" },
-      { id: "blue", label: "Blue", prompt: "royal blue" },
+      { id: "rust", label: "Rust", prompt: "rust red" },
+      { id: "olive", label: "Olive drab", prompt: "olive drab" },
+      { id: "navy", label: "Navy", prompt: "faded navy" },
       { id: "black", label: "Black", prompt: "black" },
-      { id: "ochre", label: "Ochre", prompt: "ochre" },
-      { id: "violet", label: "Violet", prompt: "violet" },
-      { id: "white", label: "White", prompt: "white" },
+      { id: "ochre", label: "Ochre", prompt: "dusty ochre" },
+      { id: "orange", label: "Hi-vis", prompt: "faded hi-vis orange" },
+      { id: "white", label: "White", prompt: "grubby white" },
     ],
   },
 ];
 
 /** A sensible starting look for a species and class (players can change all of it). */
 export function defaultLook(c: Pick<CharacterChoices, "speciesId" | "variantId" | "classId">): Look {
-  const skin = { orc: "green", goliath: "grey", tiefling: "red" }[c.speciesId] ?? (c.variantId === "drow" ? "blue" : "fair");
-  const face = c.speciesId === "dwarf" ? "longbeard" : "clean";
-  const hair = c.classId === "rogue" ? "hood" : c.speciesId === "dragonborn" ? "bald" : "short";
-  const colour = { fighter: "crimson", rogue: "black", cleric: "white", wizard: "blue" }[c.classId] ?? "ochre";
-  return { build: c.classId === "fighter" ? 3 : 2, age: 2, skin, hair, hairColor: "brown", face, expression: "determined", colour };
+  const skin = c.speciesId === "facer" ? "synthetic" : c.speciesId === "scrapper" ? "sunburnt" : "fair";
+  const face = c.speciesId === "augment" ? "eye" : c.speciesId === "rigged" ? "jaw" : "clean";
+  const hair = c.classId === "rogue" ? "hood" : c.speciesId === "heavy" ? "bald" : "short";
+  const colour = { fighter: "olive", rogue: "black", cleric: "white", wizard: "navy" }[c.classId] ?? "ochre";
+  return { build: c.classId === "fighter" || c.speciesId === "heavy" ? 3 : 2, age: 2, skin, hair, hairColor: "brown", face, expression: "determined", colour };
 }
 
 /** Keep only known values; fill anything missing from the default. */
@@ -131,23 +131,20 @@ export function cleanLook(raw: unknown, c: Pick<CharacterChoices, "speciesId" | 
   return out;
 }
 
-const CLASS_OUTFIT: Record<string, string> = {
-  fighter: "chain mail armour with a tabard",
-  rogue: "dark leather armour and a cloak",
-  cleric: "chain shirt and holy vestments with a holy symbol",
-  wizard: "scholar's robes with arcane embroidery",
+const CLASS_OUTFIT: Record<string, [noun: string, outfit: string]> = {
+  fighter: ["exo soldier", "a battered powered exoskeleton frame bolted over armour plates"],
+  rogue: ["smuggler", "a patched padded jacket with a scarf and many pockets"],
+  cleric: ["field medic", "a worn armoured vest with a medical cross and a nanite injector pack"],
+  wizard: ["hacker", "a hooded work jacket with cables, a wrist terminal and a headset"],
 };
 
 const SPECIES_LOOK: Record<string, [noun: string, detail: string]> = {
-  dragonborn: ["dragonborn", "a dragon-like humanoid with a scaled reptilian head and no hair"],
-  dwarf: ["dwarf", "short and stocky"],
-  elf: ["elf", "long pointed ears"],
-  gnome: ["gnome", "tiny, with a big nose and bright eyes"],
-  goliath: ["goliath", "a towering giant-kin with stony skin markings"],
-  halfling: ["halfling", "small and nimble"],
   human: ["human", ""],
-  orc: ["orc", "small tusks"],
-  tiefling: ["tiefling", "curved horns"],
+  facer: ["android", "an android with a lifelike human face, thin seams at the jaw and temples, a jointed metal neck"],
+  augment: ["cyborg", "cybernetic implants and replacement metal parts"],
+  heavy: ["giant labourer", "a towering, heavily muscled gene-modified human"],
+  scrapper: ["slum survivor", "tough and wiry with dirt and old burns"],
+  rigged: ["weaponised cyborg", "a glowing weapon emitter built into the chest and armour plating under the skin"],
 };
 
 /** The Retro Diffusion prompt for a character's portrait. */
@@ -155,20 +152,19 @@ export function portraitPrompt(c: CharacterChoices & { look?: Look }): string {
   const look = cleanLook(c.look, c);
   const opt = (cat: LookCategory["id"]) =>
     LOOK_CATEGORIES.find((x) => x.id === cat)!.options.find((o) => o.id === look[cat])!.prompt;
-  let [noun, detail] = SPECIES_LOOK[c.speciesId] ?? [c.speciesId, ""];
-  if (c.speciesId === "dragonborn" && c.variantId) detail += `, ${c.variantId} scales`;
-  if (c.variantId === "drow") noun = "drow elf";
+  const [noun, detail] = SPECIES_LOOK[c.speciesId] ?? [c.speciesId, ""];
+  const [role, outfit] = CLASS_OUTFIT[c.classId] ?? ["drifter", "worn work clothes"];
   const hair = look.hair === "bald" || look.hair === "hood" ? opt("hair") : `${opt("hairColor")} ${opt("hair")}`;
-  const skin = c.speciesId === "dragonborn" ? null : opt("skin");
+  const who = `${noun} ${role}`;
   return [
-    `head and shoulders portrait of ${/^[aeiou]/.test(noun) ? "an" : "a"} ${noun} ${c.classId}`,
+    `head and shoulders portrait of ${/^[aeiou]/.test(who) ? "an" : "a"} ${who}, gritty near-future sci-fi`,
     detail || null,
     `${AGE_STEPS[look.age]}, ${BUILD_STEPS[look.build]} build`,
-    skin,
-    c.speciesId === "dragonborn" ? null : hair,
-    c.speciesId === "dragonborn" && !["scar", "tattoo"].includes(look.face) ? null : opt("face"),
+    opt("skin"),
+    hair,
+    c.speciesId === "facer" && look.face === "clean" ? null : opt("face"),
     opt("expression"),
-    `wearing ${opt("colour")} ${CLASS_OUTFIT[c.classId] ?? "adventuring clothes"}`,
+    `wearing ${outfit}, in ${opt("colour")} tones`,
     "plain dark background, facing the viewer",
   ]
     .filter(Boolean)

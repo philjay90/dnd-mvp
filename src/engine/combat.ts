@@ -66,13 +66,13 @@ export const PLANS: Plan[] = [
   { id: "focus", label: "Gang up on the toughest enemy", sub: "Everyone on this plan hits the same big target.", tags: ["bold"] },
   { id: "defend", label: "Defend yourself", sub: "Dodge: attacks against you are harder, but you don't attack.", tags: ["cautious"] },
   { id: "retreat", label: "Retreat", sub: "If most of the party picks this, you all flee. Enemies get a parting swing.", tags: ["cautious", "sly"] },
-  { id: "surge", label: "All-out assault", sub: "Action Surge: two attacks in the first round, then keep swinging at the toughest enemy.", classOnly: "fighter", tags: ["bold"] },
+  { id: "surge", label: "All-out assault", sub: "Overdrive: two attacks in the first round, then keep swinging at the toughest enemy.", classOnly: "fighter", tags: ["bold"] },
   { id: "guard", label: "Guard the weakest ally", sub: "Fight, and draw attacks away from whoever is most hurt.", classOnly: "fighter", tags: ["kind", "cautious"] },
-  { id: "sneak", label: "Strike from the shadows", sub: "Aim carefully at the most hurt enemy (Sneak Attack). Enemies notice you less.", classOnly: "rogue", tags: ["sly", "greedy"] },
-  { id: "heal", label: "Keep everyone standing", sub: "Heal anyone who drops or is badly hurt (uses spell slots). Otherwise Sacred Flame.", classOnly: "cleric", tags: ["kind", "cautious"] },
-  { id: "bless", label: "Bless the party, then fight", sub: "Bless: allies add 1d4 to attacks for the rest of the fight (1 slot).", classOnly: "cleric", tags: ["bold", "kind"] },
-  { id: "blast", label: "Unleash spells", sub: "Scorching Ray or Magic Missile on the weakest enemies (uses slots), then Fire Bolt.", classOnly: "wizard", tags: ["bold", "curious"] },
-  { id: "burn", label: "Burning Hands on the crowd", sub: "Fire on up to 3 enemies at once (1 slot), then Fire Bolt.", classOnly: "wizard", tags: ["bold", "curious"] },
+  { id: "sneak", label: "Strike from cover", sub: "Aim carefully at the most hurt enemy (Sneak Attack). Enemies notice you less.", classOnly: "rogue", tags: ["sly", "greedy"] },
+  { id: "heal", label: "Keep everyone standing", sub: "Heal anyone who drops or is badly hurt (uses charge cells). Otherwise Nanite Sting.", classOnly: "cleric", tags: ["kind", "cautious"] },
+  { id: "bless", label: "Stim the crew, then fight", sub: "Combat Stims: allies add 1d4 to attacks for the rest of the fight (1 cell).", classOnly: "cleric", tags: ["bold", "kind"] },
+  { id: "blast", label: "Unleash hacks", sub: "Triple Arc or Seeker Darts on the weakest enemies (uses cells), then Overload.", classOnly: "wizard", tags: ["bold", "curious"] },
+  { id: "burn", label: "Arc Burst on the crowd", sub: "Electricity arcs through up to 3 enemies at once (1 cell), then Overload.", classOnly: "wizard", tags: ["bold", "curious"] },
 ];
 
 export function plansFor(seat: Seat, spec: FightSpec): Plan[] {
@@ -275,7 +275,7 @@ export function runFightTurn(args: {
       if (d !== 20 && total >= ac && total < ac + 5 && target.sheet.classId === "wizard" && (res.slots["1"] ?? 0) > 0) {
         res.slots["1"] -= 1;
         ac += 5;
-        lines.push(`${target.sheet.name} casts Shield!`);
+        lines.push(`${target.sheet.name} throws up a Deflector!`);
       }
       if (d === 1 || (d !== 20 && total < ac)) {
         lines.push(`${e.name} ${m.attackName} at ${target.sheet.name} and misses.`);
@@ -322,7 +322,7 @@ export function runFightTurn(args: {
     if (sheet.classId === "fighter" && res.secondWind > 0 && hurt(seat, state) < 0.5) {
       res.secondWind -= 1;
       const h = roll(rng, `1d10+${sheet.level}`).total;
-      heal(seat, h, `${name} catches a Second Wind (+${h} HP).`);
+      heal(seat, h, `${name}'s frame runs a Frame Repair (+${h} HP).`);
     }
 
     if (plan === "defend" || plan === "retreat") {
@@ -336,7 +336,7 @@ export function runFightTurn(args: {
       if (down && slot) {
         // Healing Word (bonus action), then still attack.
         const h = roll(rng, `2d4+${sheet.mods.wis}`).total + 2 + slot;
-        heal(down, h, `${name} speaks a Healing Word: ${down.sheet.name} is back up (+${h} HP)!`);
+        heal(down, h, `${name} fires a Remote Revive: ${down.sheet.name} is back up (+${h} HP)!`);
         attackWithBest(seat, nearest());
         return;
       }
@@ -347,7 +347,7 @@ export function runFightTurn(args: {
       const slot2 = low ? useSlot(res, [1, 2]) : undefined;
       if (low && slot2) {
         const h = roll(rng, `${slot2 * 2}d8+${sheet.mods.wis}`).total + 2 + slot2;
-        heal(low, h, `${name} lays on hands with Cure Wounds: ${low.sheet.name} +${h} HP.`);
+        heal(low, h, `${name} patches up ${low.sheet.name} (+${h} HP).`);
         return;
       }
       attackWithBest(seat, nearest());
@@ -356,22 +356,22 @@ export function runFightTurn(args: {
 
     if (sheet.classId === "cleric" && plan === "bless" && !fight.blessed && useSlot(res, [1])) {
       fight.blessed = true;
-      lines.push(`${name} casts Bless. The party fights with new purpose (+1d4 to attacks).`);
+      lines.push(`${name} hands out Combat Stims. The crew fights sharper (+1d4 to attacks).`);
       return;
     }
 
     if (sheet.classId === "wizard" && plan === "blast") {
       if (useSlot(res, [2])) {
-        lines.push(`${name} casts Scorching Ray!`);
+        lines.push(`${name} fires a Triple Arc!`);
         for (let i = 0; i < 3; i++) {
           const t = weakest();
           if (!t) break;
-          spellAttack(seat, t, "2d6", "ray");
+          spellAttack(seat, t, "2d6", "arc");
         }
         return;
       }
       if (useSlot(res, [1])) {
-        lines.push(`${name} casts Magic Missile!`);
+        lines.push(`${name} launches Seeker Darts!`);
         for (let i = 0; i < 3; i++) {
           const t = weakest();
           if (!t) break;
@@ -384,7 +384,7 @@ export function runFightTurn(args: {
     if (sheet.classId === "wizard" && plan === "burn") {
       const slot = useSlot(res, [1, 2]);
       if (slot) {
-        lines.push(`${name} casts Burning Hands!`);
+        lines.push(`${name} sets off an Arc Burst!`);
         const dc = sheet.spellcasting!.saveDc;
         for (const t of alive().slice(0, 3)) {
           const m = getMonster(t.monster)!;
@@ -402,7 +402,7 @@ export function runFightTurn(args: {
     if (swings === 2) {
       res.actionSurge -= 1;
       surgedThisTurn.add(seat.id);
-      lines.push(`${name} surges forward (Action Surge)!`);
+      lines.push(`${name} hits Overdrive!`);
     }
     for (let i = 0; i < swings; i++) {
       const t = target.hp > 0 ? target : nearest();

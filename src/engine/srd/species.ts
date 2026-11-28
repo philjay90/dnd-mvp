@@ -1,7 +1,13 @@
 /**
- * The 9 species in SRD 5.2.1 (CC-BY-4.0). Traits are summarised for play;
- * the engine only uses the numeric fields. Text marked as a summary, not the
- * SRD wording.
+ * The six peoples of the world. Each one is a re-skin of an SRD 5.2.1 species
+ * (CC-BY-4.0): the numbers and rules underneath are unchanged, only the names
+ * and flavour are new.
+ *
+ *   Human    = SRD Human        Facer   = SRD Elf
+ *   Augment  = SRD Dwarf        Heavy   = SRD Goliath
+ *   Scrapper = SRD Orc          Rigged  = SRD Dragonborn
+ *
+ * Dropped as too odd for this world: Halfling, Gnome, Tiefling.
  *
  * TODO(rules-check): verify trait details against SRD 5.2.1 pp. 83-87.
  */
@@ -17,6 +23,8 @@ export interface SpeciesVariant {
 export interface Species {
   id: string;
   name: string;
+  /** The SRD species whose rules this uses. */
+  rules: string;
   blurb: string;
   speed: number;
   darkvision: number;
@@ -34,124 +42,10 @@ export interface Species {
 
 export const SPECIES: Species[] = [
   {
-    id: "dragonborn",
-    name: "Dragonborn",
-    blurb: "Proud dragon-blooded folk who breathe elemental fire, frost or worse.",
-    speed: 30,
-    darkvision: 60,
-    size: "Medium",
-    traits: [
-      { name: "Breath Weapon", text: "Exhale a blast of your ancestry's energy (1d10 at level 3, Dex save halves). Uses = proficiency bonus per long rest." },
-      { name: "Damage Resistance", text: "Resistance to your ancestry's damage type." },
-      { name: "Darkvision", text: "See in dim light and darkness out to 60 ft." },
-    ],
-    variantLabel: "Draconic ancestry",
-    variants: [
-      { id: "black", name: "Black", note: "Acid" },
-      { id: "blue", name: "Blue", note: "Lightning" },
-      { id: "brass", name: "Brass", note: "Fire" },
-      { id: "bronze", name: "Bronze", note: "Lightning" },
-      { id: "copper", name: "Copper", note: "Acid" },
-      { id: "gold", name: "Gold", note: "Fire" },
-      { id: "green", name: "Green", note: "Poison" },
-      { id: "red", name: "Red", note: "Fire" },
-      { id: "silver", name: "Silver", note: "Cold" },
-      { id: "white", name: "White", note: "Cold" },
-    ],
-  },
-  {
-    id: "dwarf",
-    name: "Dwarf",
-    blurb: "Stout, stubborn and hard to kill. Sees far in the dark.",
-    speed: 30,
-    darkvision: 120,
-    size: "Medium",
-    hpPerLevel: 1,
-    traits: [
-      { name: "Dwarven Resilience", text: "Resistance to poison damage; advantage on saves against being poisoned." },
-      { name: "Dwarven Toughness", text: "+1 hit point per level." },
-      { name: "Stonecunning", text: "Briefly gain tremorsense to sense through stone." },
-      { name: "Darkvision", text: "120 ft." },
-    ],
-  },
-  {
-    id: "elf",
-    name: "Elf",
-    blurb: "Long-lived, keen-eyed folk touched by the magic of the Feywild.",
-    speed: 30,
-    darkvision: 60,
-    size: "Medium",
-    skill: "perception",
-    traits: [
-      { name: "Fey Ancestry", text: "Advantage on saves against being charmed." },
-      { name: "Keen Senses", text: "Proficiency in Perception." },
-      { name: "Trance", text: "A long rest takes only 4 hours of meditation." },
-      { name: "Darkvision", text: "60 ft." },
-    ],
-    variantLabel: "Elven lineage",
-    variants: [
-      { id: "drow", name: "Drow", note: "Darkvision 120 ft, Dancing Lights" },
-      { id: "high", name: "High Elf", note: "Extra wizard cantrip (Prestidigitation)" },
-      { id: "wood", name: "Wood Elf", note: "Speed 35 ft, Druidcraft", speed: 35 },
-    ],
-  },
-  {
-    id: "gnome",
-    name: "Gnome",
-    blurb: "Small, clever and curious, with a mind that resists magic.",
-    speed: 30,
-    darkvision: 60,
-    size: "Small",
-    traits: [
-      { name: "Gnomish Cunning", text: "Advantage on Int, Wis and Cha saving throws." },
-      { name: "Darkvision", text: "60 ft." },
-    ],
-    variantLabel: "Gnomish lineage",
-    variants: [
-      { id: "forest", name: "Forest Gnome", note: "Minor Illusion, speak with small animals" },
-      { id: "rock", name: "Rock Gnome", note: "Mending, tinker clockwork toys" },
-    ],
-  },
-  {
-    id: "goliath",
-    name: "Goliath",
-    blurb: "Towering mountain folk with the blood of giants.",
-    speed: 35,
-    darkvision: 0,
-    size: "Medium",
-    traits: [
-      { name: "Giant Ancestry", text: "A giant-born power you can use a few times per long rest." },
-      { name: "Powerful Build", text: "Advantage to end being grappled; carry like a Large creature." },
-    ],
-    variantLabel: "Giant ancestry",
-    variants: [
-      { id: "cloud", name: "Cloud", note: "Short teleport" },
-      { id: "fire", name: "Fire", note: "Extra fire damage on a hit" },
-      { id: "frost", name: "Frost", note: "Cold damage and slow on a hit" },
-      { id: "hill", name: "Hill", note: "Knock a foe prone on a hit" },
-      { id: "stone", name: "Stone", note: "Reduce damage you take" },
-      { id: "storm", name: "Storm", note: "Thunder damage back at an attacker" },
-    ],
-  },
-  {
-    id: "halfling",
-    name: "Halfling",
-    blurb: "Small, nimble and annoyingly lucky.",
-    speed: 30,
-    darkvision: 0,
-    size: "Small",
-    skill: "stealth",
-    traits: [
-      { name: "Luck", text: "Reroll a natural 1 on a d20 test." },
-      { name: "Brave", text: "Advantage on saves against being frightened." },
-      { name: "Halfling Nimbleness", text: "Move through the space of larger creatures." },
-      { name: "Naturally Stealthy", text: "Hide behind creatures larger than you." },
-    ],
-  },
-  {
     id: "human",
     name: "Human",
-    blurb: "Adaptable and ambitious. Gets an extra skill and an extra feat.",
+    rules: "Human",
+    blurb: "Flesh and blood, nothing added. Adaptable and stubborn. Gets an extra skill and an extra feat.",
     speed: 30,
     darkvision: 0,
     size: "Small or Medium",
@@ -164,35 +58,99 @@ export const SPECIES: Species[] = [
     ],
   },
   {
-    id: "orc",
-    name: "Orc",
-    blurb: "Fierce and relentless. Refuses to go down.",
+    id: "facer",
+    name: "Facer",
+    rules: "Elf",
+    blurb: "A machine built with a human face. Thinks fast, never sleeps, and is not always sure what it feels.",
+    speed: 30,
+    darkvision: 60,
+    size: "Medium",
+    skill: "perception",
+    traits: [
+      { name: "Firewalled Mind", text: "Advantage on saves against being charmed or hijacked." },
+      { name: "Sensor Suite", text: "Proficiency in Perception." },
+      { name: "Standby Mode", text: "A long rest takes only 4 hours of low-power standby." },
+      { name: "Low-light Optics", text: "See in dim light and darkness out to 60 ft." },
+    ],
+    variantLabel: "Build line",
+    variants: [
+      { id: "night", name: "Night-ops model", note: "Optics see 120 ft in the dark, can project a guiding light" },
+      { id: "scholar", name: "Archive model", note: "One extra Codebreaker trick (a handy utility hack)" },
+      { id: "courier", name: "Courier model", note: "Speed 35 ft", speed: 35 },
+    ],
+  },
+  {
+    id: "augment",
+    name: "Augment",
+    rules: "Dwarf",
+    blurb: "Part human, part replacement parts. Filtered lungs, plated bones, eyes that see in the dark.",
+    speed: 30,
+    darkvision: 120,
+    size: "Medium",
+    hpPerLevel: 1,
+    traits: [
+      { name: "Toxin Filters", text: "Resistance to poison damage; advantage on saves against being poisoned." },
+      { name: "Plated Frame", text: "+1 hit point per level." },
+      { name: "Seismic Sense", text: "Briefly feel movement through the ground and walls." },
+      { name: "Night Eyes", text: "See in the dark out to 120 ft." },
+    ],
+  },
+  {
+    id: "heavy",
+    name: "Heavy",
+    rules: "Goliath",
+    blurb: "Gene-tuned for hard labour: huge, strong, and built to carry what machines can't.",
+    speed: 35,
+    darkvision: 0,
+    size: "Medium",
+    traits: [
+      { name: "Tuned Genes", text: "A built-in edge you can use a few times per long rest." },
+      { name: "Powerful Build", text: "Advantage to break free of grabs; carry loads like a much larger creature." },
+    ],
+    variantLabel: "Gene tuning",
+    variants: [
+      { id: "sprint", name: "Sprinter", note: "A short burst of impossible speed" },
+      { id: "furnace", name: "Furnace", note: "Hits burn with extra fire damage" },
+      { id: "cryo", name: "Cryo", note: "Cold hits that slow a foe" },
+      { id: "breaker", name: "Breaker", note: "Knock a foe flat on a hit" },
+      { id: "dense", name: "Dense", note: "Shrug off some damage you take" },
+      { id: "static", name: "Static", note: "Shock back anyone who hits you" },
+    ],
+  },
+  {
+    id: "scrapper",
+    name: "Scrapper",
+    rules: "Orc",
+    blurb: "Raised in the slums under the war machines. Tough, fierce, and refuses to stay down.",
     speed: 30,
     darkvision: 120,
     size: "Medium",
     traits: [
       { name: "Adrenaline Rush", text: "Dash as a bonus action and gain temporary hit points." },
-      { name: "Relentless Endurance", text: "Once per long rest, drop to 1 HP instead of 0." },
-      { name: "Darkvision", text: "120 ft." },
+      { name: "Won't Stay Down", text: "Once per long rest, drop to 1 HP instead of 0." },
+      { name: "Tunnel Eyes", text: "See in the dark out to 120 ft." },
     ],
   },
   {
-    id: "tiefling",
-    name: "Tiefling",
-    blurb: "Marked by a fiendish legacy, with innate magic to match.",
+    id: "rigged",
+    name: "Rigged",
+    rules: "Dragonborn",
+    blurb: "Rebuilt as a living weapon, with an emitter wired into the chest and armour plating under the skin.",
     speed: 30,
     darkvision: 60,
-    size: "Small or Medium",
+    size: "Medium",
     traits: [
-      { name: "Fiendish Legacy", text: "Resistance and innate spells from your legacy." },
-      { name: "Otherworldly Presence", text: "You know the Thaumaturgy cantrip." },
-      { name: "Darkvision", text: "60 ft." },
+      { name: "Built-in Emitter", text: "Blast your weapon's energy in a cone (1d10 at level 3, Dex save halves). Uses = proficiency bonus per long rest." },
+      { name: "Hardened Plating", text: "Resistance to your weapon's damage type." },
+      { name: "Targeting Optics", text: "See in dim light and darkness out to 60 ft." },
     ],
-    variantLabel: "Fiendish legacy",
+    variantLabel: "Emitter type",
     variants: [
-      { id: "abyssal", name: "Abyssal", note: "Poison resistance, Poison Spray" },
-      { id: "chthonic", name: "Chthonic", note: "Necrotic resistance, Chill Touch" },
-      { id: "infernal", name: "Infernal", note: "Fire resistance, Fire Bolt" },
+      { id: "flame", name: "Flamer", note: "Fire" },
+      { id: "arc", name: "Arc", note: "Lightning" },
+      { id: "acid", name: "Corroder", note: "Acid" },
+      { id: "cryo", name: "Cryo", note: "Cold" },
+      { id: "toxin", name: "Gas", note: "Poison" },
     ],
   },
 ];

@@ -7,7 +7,7 @@ const vt323 = VT323({ weight: "400", subsets: ["latin"], variable: "--font-crt" 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Dungeon Party",
+  title: "Groundside",
   description: "An async, multiple-choice adventure for you and up to three friends.",
 };
 

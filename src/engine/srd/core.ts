@@ -17,10 +17,11 @@ export const ABILITY_NAMES: Record<Ability, string> = {
 
 export const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8] as const;
 
+/** Skill ids are the SRD ones; two display names fit the world better: Arcana is "Tech", Religion is "Faiths". */
 export const SKILLS = {
   acrobatics: { name: "Acrobatics", ability: "dex" },
   animal_handling: { name: "Animal Handling", ability: "wis" },
-  arcana: { name: "Arcana", ability: "int" },
+  arcana: { name: "Tech", ability: "int" },
   athletics: { name: "Athletics", ability: "str" },
   deception: { name: "Deception", ability: "cha" },
   history: { name: "History", ability: "int" },
@@ -32,7 +33,7 @@ export const SKILLS = {
   perception: { name: "Perception", ability: "wis" },
   performance: { name: "Performance", ability: "cha" },
   persuasion: { name: "Persuasion", ability: "cha" },
-  religion: { name: "Religion", ability: "int" },
+  religion: { name: "Faiths", ability: "int" },
   sleight_of_hand: { name: "Sleight of Hand", ability: "dex" },
   stealth: { name: "Stealth", ability: "dex" },
   survival: { name: "Survival", ability: "wis" },

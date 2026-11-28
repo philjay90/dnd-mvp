@@ -8,7 +8,7 @@ export const maxDuration = 300;
 export default async function NewCharacterPage() {
   await requireUser();
   return (
-    <Screen art="/art/tavern.png" title="New character">
+    <Screen art="/art/bar.png" title="New character">
       <Builder />
     </Screen>
   );

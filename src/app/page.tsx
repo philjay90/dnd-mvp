@@ -3,6 +3,8 @@ import { Choices, Screen } from "@/components/Screen";
 import { Portrait } from "@/components/Portrait";
 import { supabaseServer } from "@/lib/supabase/server";
 import { signOut } from "./login/actions";
+import { SPECIES } from "@/engine/srd/species";
+import { CLASSES } from "@/engine/srd/classes";
 
 export const dynamic = "force-dynamic";
 
@@ -19,9 +21,9 @@ export default async function Home() {
   const { data } = await supabase.auth.getUser();
   if (!data.user) {
     return (
-      <Screen title="Dungeon Party" status="v0.1" menu={false}>
-        <p>A tavern. Rain on the shutters. Somewhere in the back, a group of friends is plotting something foolish.</p>
-        <p className="dim">Up to four players. One move every couple of days. No dungeon master: the game runs itself.</p>
+      <Screen title="Groundside" status="v0.1" menu={false}>
+        <p>A tavern in the shadow of a dead war machine. Dust on the windows. Somewhere in the back, a group of friends is plotting something foolish.</p>
+        <p className="dim">Up to four players. One move every couple of days. No game master: the game runs itself.</p>
         <Choices>
           <li><Link href="/login">Sign in</Link></li>
           <li><Link href="/login?mode=signup">Create an account</Link></li>
@@ -38,7 +40,7 @@ export default async function Home() {
 
   return (
     <Screen title="The Tavern" status={profile?.display_name ?? ""}>
-      <p>Welcome back, {profile?.display_name ?? "adventurer"}. What will you do?</p>
+      <p>Welcome back, {profile?.display_name ?? "stranger"}. What will you do?</p>
 
       <h2 id="characters">Your characters</h2>
       {chars && chars.length > 0 ? (
@@ -87,8 +89,9 @@ export default async function Home() {
 
 function describe(choices: unknown): string {
   const c = choices as { speciesId?: string; classId?: string };
-  const cap = (s?: string) => (s ? s[0].toUpperCase() + s.slice(1) : "");
-  return `${cap(c.speciesId)} ${cap(c.classId)}, level 3`;
+  const sp = SPECIES.find((x) => x.id === c.speciesId)?.name ?? "";
+  const cl = CLASSES.find((x) => x.id === c.classId)?.name ?? "";
+  return `${sp} ${cl}, level 3`;
 }
 
 function partyName(p: unknown): string {

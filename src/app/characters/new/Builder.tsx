@@ -37,7 +37,7 @@ export function Builder() {
         <Pick
           layout="grid"
           options={[
-            { id: "own", title: "Build my own", sub: "Choose species, class and background, step by step." },
+            { id: "own", title: "Build my own", sub: "Choose what you are, your class and your past, step by step." },
             ...PREMADES.map((p) => ({ id: p.name, title: p.name, sub: `Ready-made hero. ${p.tagline}` })),
           ]}
           confirm="Next"
@@ -109,7 +109,7 @@ export function Builder() {
   if (step === "background") {
     return (
       <>
-        <p>Step 3 of 5. What did you do before adventuring?</p>
+        <p>Step 3 of 5. What did you do before all this?</p>
         <Pick
           layout="grid"
           options={BACKGROUNDS.map((b) => ({ id: b.id, title: b.name, sub: b.blurb }))}

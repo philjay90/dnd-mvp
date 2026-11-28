@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildCharacter } from "../src/engine/character";
 import { COMPANIONS } from "../src/engine/companions";
 import { getScene, newState, optionsFor, resolveTurn, validateModule, type Seat, type AdventureModule } from "../src/engine/adventure";
-import { DROWNED_BELL } from "../src/engine/modules/drowned-bell";
+import { DEAD_SIGNAL } from "../src/engine/modules/dead-signal";
 import { initFight, PLANS } from "../src/engine/combat";
 import { MONSTERS } from "../src/engine/srd/monsters";
 
@@ -10,7 +10,7 @@ const four: Seat[] = COMPANIONS.slice(0, 4).map((c) => ({ id: `c:${c.id}`, sheet
 
 /** Play one fight many times with AI companions; report averages. */
 function sim(fightId: string, seats: Seat[], n = 300) {
-  const m: AdventureModule = { ...DROWNED_BELL, start: fightId, maxTurns: 50 };
+  const m: AdventureModule = { ...DEAD_SIGNAL, start: fightId, maxTurns: 50 };
   let turns = 0;
   let wins = 0;
   let maxTurns = 0;
@@ -39,7 +39,7 @@ describe("fights", () => {
   });
 
   it("fight scenes are validated", () => {
-    const bad: AdventureModule = structuredClone(DROWNED_BELL);
+    const bad: AdventureModule = structuredClone(DEAD_SIGNAL);
     const boss = bad.scenes.find((s) => s.id === "boss")!;
     boss.fight!.enemies.push({ monster: "dragon", count: 1 });
     boss.fight!.win.goto = "nowhere";
@@ -47,12 +47,12 @@ describe("fights", () => {
     expect(errs.some((e) => e.includes("Unknown monster dragon"))).toBe(true);
     expect(errs.some((e) => e.includes("missing scene nowhere"))).toBe(true);
     // Too much XP for a party of 1.
-    expect(validateModule(DROWNED_BELL, 1).some((e) => e.includes("too hard"))).toBe(true);
-    expect(validateModule(DROWNED_BELL, 4)).toEqual([]);
+    expect(validateModule(DEAD_SIGNAL, 1).some((e) => e.includes("too hard"))).toBe(true);
+    expect(validateModule(DEAD_SIGNAL, 4)).toEqual([]);
   });
 
   it("players see their class plans in a fight, and retreat only when allowed", () => {
-    const m: AdventureModule = { ...DROWNED_BELL, start: "boss" };
+    const m: AdventureModule = { ...DEAD_SIGNAL, start: "boss" };
     const st = newState(m, four);
     const scene = getScene(m, "boss");
     const fighterPlans = optionsFor(scene, st, four[0]).map((p) => p.id);
@@ -63,7 +63,7 @@ describe("fights", () => {
   });
 
   it("smaller parties face smaller fights", () => {
-    const spec = getScene(DROWNED_BELL, "boss").fight!;
+    const spec = getScene(DEAD_SIGNAL, "boss").fight!;
     expect(initFight("boss", spec, 2).enemies.length).toBeLessThan(initFight("boss", spec, 4).enemies.length);
   });
 
@@ -77,7 +77,7 @@ describe("fights", () => {
   });
 
   it("retreating flees the fight when most of the party chooses it", () => {
-    const m: AdventureModule = { ...DROWNED_BELL, start: "boss" };
+    const m: AdventureModule = { ...DEAD_SIGNAL, start: "boss" };
     const st = newState(m, four);
     const r = resolveTurn({ module: m, state: st, seats: four, votes: four.map((s) => ({ seatId: s.id, choiceId: "retreat" })), seed: "run" });
     expect(r.log.fight?.result).toBe("fled");
@@ -85,7 +85,7 @@ describe("fights", () => {
   });
 
   it("knocked-out characters get up after the fight and are recorded for scars", () => {
-    const m: AdventureModule = { ...DROWNED_BELL, start: "boss" };
+    const m: AdventureModule = { ...DEAD_SIGNAL, start: "boss" };
     let seen = false;
     for (let g = 0; g < 200 && !seen; g++) {
       let st = newState(m, four);

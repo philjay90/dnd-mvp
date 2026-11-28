@@ -26,22 +26,22 @@ export const PERSONALITY_TEXT: Record<Personality, string> = {
 };
 
 export const COMPANIONS: Companion[] = [
-  { id: "gorrim", personality: "bold", bio: "A goliath sellsword who thinks every problem is a door to kick.",
-    choices: { name: "Gorrim", speciesId: "goliath", variantId: "stone", classId: "fighter", backgroundId: "soldier", look: { build: 4, age: 2, skin: "grey", hair: "bald", hairColor: "black", face: "scar", expression: "stern", colour: "crimson" } } },
-  { id: "sefa", personality: "kind", bio: "A soft-spoken human healer who still believes in everyone.",
+  { id: "brick", personality: "bold", bio: "A Heavy dock loader turned exo soldier who thinks every problem is a door to kick.",
+    choices: { name: "Brick", speciesId: "heavy", variantId: "dense", classId: "fighter", backgroundId: "soldier", look: { build: 4, age: 2, skin: "brown", hair: "bald", hairColor: "black", face: "scar", expression: "stern", colour: "olive" } } },
+  { id: "sefa", personality: "kind", bio: "A slum clinic medic who patches up anyone, from either side of the war.",
     choices: { name: "Sefa", speciesId: "human", classId: "cleric", backgroundId: "acolyte", look: { build: 2, age: 2, skin: "dark", hair: "long", hairColor: "black", face: "clean", expression: "calm", colour: "white" } } },
-  { id: "nimble", personality: "sly", bio: "A gnome pickpocket with an alibi for everything.",
-    choices: { name: "Nimble", speciesId: "gnome", variantId: "forest", classId: "rogue", backgroundId: "criminal", look: { build: 1, age: 1, skin: "fair", hair: "wild", hairColor: "blond", face: "clean", expression: "grin", colour: "ochre" } } },
-  { id: "ashka", personality: "curious", bio: "A tiefling scholar chasing a half-read prophecy.",
-    choices: { name: "Ashka", speciesId: "tiefling", variantId: "infernal", classId: "wizard", backgroundId: "sage", look: { build: 1, age: 2, skin: "red", hair: "long", hairColor: "black", face: "clean", expression: "sly", colour: "violet" } } },
-  { id: "dagny", personality: "cautious", bio: "A dwarf veteran who has seen what happens to the reckless.",
-    choices: { name: "Dagny", speciesId: "dwarf", classId: "fighter", backgroundId: "soldier", look: { build: 3, age: 3, skin: "fair", hair: "braids", hairColor: "auburn", face: "tattoo", expression: "determined", colour: "blue" } } },
-  { id: "rook", personality: "greedy", bio: "A halfling treasure hunter with debts in three cities.",
-    choices: { name: "Rook", speciesId: "halfling", classId: "rogue", backgroundId: "criminal", look: { build: 1, age: 1, skin: "olive", hair: "short", hairColor: "brown", face: "stubble", expression: "grin", colour: "green" } } },
-  { id: "vaelith", personality: "curious", bio: "A wood elf priest who talks to old trees and older gods.",
-    choices: { name: "Vaelith", speciesId: "elf", variantId: "wood", classId: "cleric", backgroundId: "sage", look: { build: 1, age: 3, skin: "brown", hair: "long", hairColor: "white", face: "clean", expression: "calm", colour: "green" } } },
-  { id: "kerrax", personality: "bold", bio: "A dragonborn battle-mage who solves things with fire.",
-    choices: { name: "Kerrax", speciesId: "dragonborn", variantId: "red", classId: "wizard", backgroundId: "soldier", look: { build: 3, age: 2, skin: "red", hair: "bald", hairColor: "black", face: "clean", expression: "stern", colour: "black" } } },
+  { id: "tick", personality: "sly", bio: "A Scrapper tunnel kid with an alibi for everything.",
+    choices: { name: "Tick", speciesId: "scrapper", classId: "rogue", backgroundId: "criminal", look: { build: 1, age: 0, skin: "sunburnt", hair: "messy", hairColor: "blond", face: "goggles", expression: "grin", colour: "ochre" } } },
+  { id: "ada", personality: "curious", bio: "A Facer who walked out of a station lab and wants to know why she was built.",
+    choices: { name: "Ada", speciesId: "facer", variantId: "scholar", classId: "wizard", backgroundId: "sage", look: { build: 1, age: 1, skin: "synthetic", hair: "short", hairColor: "white", face: "clean", expression: "blank", colour: "navy" } } },
+  { id: "dagny", personality: "cautious", bio: "An Augment veteran with more replacement parts than original ones.",
+    choices: { name: "Dagny", speciesId: "augment", classId: "fighter", backgroundId: "soldier", look: { build: 3, age: 3, skin: "fair", hair: "braids", hairColor: "auburn", face: "eye", expression: "determined", colour: "rust" } } },
+  { id: "rook", personality: "greedy", bio: "A smuggler with debts on the ground and in orbit.",
+    choices: { name: "Rook", speciesId: "human", classId: "rogue", backgroundId: "criminal", look: { build: 1, age: 1, skin: "olive", hair: "undercut", hairColor: "brown", face: "stubble", expression: "sly", colour: "black" } } },
+  { id: "vell", personality: "curious", bio: "A retired care unit that never stopped caring, and never stops asking questions.",
+    choices: { name: "Vell", speciesId: "facer", variantId: "courier", classId: "cleric", backgroundId: "sage", look: { build: 2, age: 3, skin: "synthetic", hair: "hood", hairColor: "grey", face: "clean", expression: "calm", colour: "orange" } } },
+  { id: "jax", personality: "bold", bio: "A Rigged ex-conscript who hacks with one hand and burns with the other.",
+    choices: { name: "Jax", speciesId: "rigged", variantId: "flame", classId: "wizard", backgroundId: "soldier", look: { build: 3, age: 2, skin: "pale", hair: "short", hairColor: "black", face: "jaw", expression: "stern", colour: "rust" } } },
 ];
 
 export function getCompanion(id: string): Companion | undefined {

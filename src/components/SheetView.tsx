@@ -37,13 +37,13 @@ export function SheetView({ sheet, scars = 0 }: { sheet: CharacterSheet; scars?:
 
       {sheet.spellcasting && (
         <>
-          <h2>Spells</h2>
+          <h2>{sheet.classId === "cleric" ? "Nanite programs" : "Hacks"}</h2>
           <p className="dim">
-            Save DC {sheet.spellcasting.saveDc}, spell attack {signed(sheet.spellcasting.attack)}. Slots:{" "}
+            Save DC {sheet.spellcasting.saveDc}, attack {signed(sheet.spellcasting.attack)}. Charge cells:{" "}
             {sheet.spellcasting.slots.map((s) => `${s.count}x level ${s.level}`).join(", ")}.
           </p>
-          <p>Cantrips: {sheet.spellcasting.cantrips.join(", ")}</p>
-          <p>Prepared: {sheet.spellcasting.prepared.join(", ")}</p>
+          <p>Always on: {sheet.spellcasting.cantrips.join(", ")}</p>
+          <p>Loaded: {sheet.spellcasting.prepared.join(", ")}</p>
         </>
       )}
 

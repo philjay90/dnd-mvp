@@ -10,7 +10,7 @@ import { signOut } from "@/app/login/actions";
  * story text, party status) on top of the art.
  */
 export function Screen({
-  art = "/art/tavern.png",
+  art = "/art/bar.png",
   artAlt = "",
   title,
   status,

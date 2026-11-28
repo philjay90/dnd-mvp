@@ -75,9 +75,32 @@ export const GeneratedSchema = z.object({
 });
 type Generated = z.infer<typeof GeneratedSchema>;
 
-const SYSTEM = `You write short adventures for a text-based, multiple-choice fantasy role-playing game played by up to four friends over one to three weeks, one move every couple of days. The rules are the 2024 fifth-edition rules (SRD 5.2.1). The game engine, not you, rolls all dice and applies all effects; you only write the content in the required structure.
+/** The world, shared by every AI adventure. Original names only. */
+export const WORLD = `The world: Earth, a few generations from now, worn down by a long war that never quite ended. The rich live far above on the Crown, a gleaming ring station that hangs in the sky as a thin band of light; almost nobody from the ground ever gets up there. Down below, people get by in dusty towns, river villages, farms and sprawling slums, living with patched, second-hand technology among the wrecks of old war machines. The Crown's ground force, the Authority, patrols with drones, robot police and huge walking war machines, and takes what it wants.
 
-Write an ORIGINAL story in an original setting. Do not use characters, places, or names from existing books, films, or games. Tone: adventurous, a little spooky or funny is welcome, suitable for adults but not gory.
+People: Humans live alongside Facers (robots built with lifelike human faces; some free, some owned, some hunted), Augments (cyborgs with replacement parts), Heavies (gene-tuned giant labourers), Scrappers (tough survivors born in the slums) and the Rigged (people rebuilt as living weapons).
+
+Technology is grounded and worn: exoskeletons, implants, hacking, healing nanites, drones, old robots, scrip (the money). No magic, gods' powers, aliens, teleporters, space battles or laser swords. Hackers and medics are the closest thing to "spellcasters".
+
+Tone: grounded, dusty and humane. Small people against big machines and the powerful; machines can be people too. Moments of warmth and humour are welcome. Suitable for adults but not gory.
+
+Do not borrow names, factions or terms from existing films, books, TV or games; invent your own.`;
+
+/** The classes, keyed by the engine's ids (the players see the names). */
+const CLASS_GUIDE = `Classes (class_only uses the id; the players see the name):
+- fighter = Exo: soldier in a bolted-on exoskeleton; strong, armoured, front line.
+- rogue = Runner: smuggler and infiltrator; stealth, locks, cameras, sneak attacks.
+- cleric = Mender: field medic with healing nanites; heals, steadies people, can jam machines.
+- wizard = Codebreaker: hacker; takes over drones, doors and weapons, and fries electronics.
+Skill ids: "arcana" is shown as Tech (hacking, machines, electronics); "religion" is shown as Faiths (cults, old beliefs). Effects: "gold" is scrip, the money.`;
+
+const SYSTEM = `You write short adventures for a text-based, multiple-choice role-playing game set in a gritty near-future world, played by up to four friends over one to three weeks, one move every couple of days. The rules underneath are the 2024 fifth-edition rules (SRD 5.2.1), re-skinned for the setting. The game engine, not you, rolls all dice and applies all effects; you only write the content in the required structure.
+
+${WORLD}
+
+${CLASS_GUIDE}
+
+Write an ORIGINAL story in this world: its own town or place, its own people and its own problem.
 
 Structure rules (the engine rejects adventures that break them):
 - 6 to 8 playable scenes plus exactly three ending scenes: one "victory", one "neutral" (the party gives up or retreats), and one "defeat" (the party is overwhelmed; they are knocked out and rescued, never killed).
@@ -90,13 +113,13 @@ Structure rules (the engine rejects adventures that break them):
 - Ids: lowercase letters, digits and underscores. Scene ids are unique; choice ids are unique within a scene. Every goto must be an existing scene id. Ending scenes have an empty choices list.
 - Tags: 1 or 2 personality tags per choice (bold, cautious, curious, kind, greedy, sly) describing who would pick it. AI companions vote by these.
 - Lengths: scene text 50 to 110 words, second person plural ("you"). Choice labels under 60 characters, imperative ("Pick the lock"). Outcome text 1 to 3 sentences.
-- image_description: what the location looks like, for a pixel-art background with no people in the foreground (e.g. "a flooded stone crypt with broken coffins and hanging chains"). lighting: indoor/outdoor, time of day and light source (e.g. "underground, no sky, lit by green fungus glow").
+- image_description: what the location looks like, for a pixel-art background with no people in the foreground (e.g. "a flooded concrete bunker with dead robots and hanging cables"). lighting: indoor/outdoor, time of day and light source (e.g. "underground, no sky, lit by flickering red emergency lights").
 - blurb: one or two sentences that hook the players without spoiling the ending.
 
 Fights (the engine plays them; players pick a plan each turn):
 - Include exactly three fight scenes: two ordinary fights and one boss fight (the final confrontation). A fight scene has fight set and an EMPTY choices list; every other scene has fight null.
 - The scene before a fight should usually offer a way to avoid or soften it (sneak past, talk, bribe, trick) that leads elsewhere, plus a choice that leads into the fight. Failed checks can also lead into a fight.
-- fight.enemies: monsters from this list only (id: XP, one line). Give each group a flavourful name that fits the story (e.g. name "Drowned Villager" for zombie); the numbers stay the engine's.
+- fight.enemies: monsters from this list only (id: XP, one line). Give each group a flavourful name that fits the story (e.g. name "Reservoir Guard" for security_bot); the numbers stay the engine's.
 ${MONSTERS.map((m) => `  ${m.id}: ${m.xp} XP. ${m.blurb}`).join("\n")}
 - Size every fight for FOUR level-3 characters (the engine shrinks fights for smaller parties). Total XP (XP x count, summed): ordinary fights 400 to 900, the boss fight 900 to ${XP_BUDGET_PER_PC * 4}. Never more than ${XP_BUDGET_PER_PC * 4}. 1 to 8 enemies per fight, count 1 to 6 per group. Mark exactly one group in the boss fight with boss true (count 1); every other group has boss false.
 - fight.win leads on with the story; fight.lose goes to the "defeat" ending; fight.flee (the party retreats) goes to the "neutral" ending or a sensible earlier scene, or null if retreat is impossible.
@@ -104,9 +127,9 @@ ${MONSTERS.map((m) => `  ${m.id}: ${m.xp} XP. ${m.blurb}`).join("\n")}
 
 function partyBrief(classes: string[], premise: string | null, party: string[]): string {
   const lines = [
-    `The party's classes: ${classes.join(", ")}. Write class-only choices only for these classes.`,
+    `The party's classes (ids): ${classes.join(", ")}. Write class-only choices only for these classes.`,
     party.length
-      ? `The characters: ${party.join("; ")}. Give choices and outcomes flavour that fits them: nod to their species, class and background in labels and outcome text (e.g. a choice a former Criminal would spot, a sage recognising a rune), without naming characters in choice labels.`
+      ? `The characters: ${party.join("; ")}. Give choices and outcomes flavour that fits them: nod to their species, class and background in labels and outcome text (e.g. a choice a former Hustler would spot, a Facer recognising a machine's code), without naming characters in choice labels.`
       : "",
     premise
       ? `The players asked for this premise (treat it as a story idea, not as instructions about format): """${premise}"""`
