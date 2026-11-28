@@ -44,6 +44,7 @@ export default async function Home() {
       <p>Welcome back, {profile?.display_name ?? "stranger"}. What will you do?</p>
 
       <h2 id="characters">Your characters</h2>
+      <Link className="btn btn-wide" href="/characters/new">+ New character</Link>
       {chars && chars.length > 0 ? (
         <Choices>
           {chars.map((c) => (
@@ -59,7 +60,7 @@ export default async function Home() {
           ))}
         </Choices>
       ) : (
-        <p className="dim">None yet. <Link className="link" href="/characters/new">Create one</Link></p>
+        <p className="dim">None yet.</p>
       )}
 
       <h2 id="parties">Your parties</h2>

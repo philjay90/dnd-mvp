@@ -426,3 +426,4 @@ details.section[open] > summary::before { content: "\25BC  "; }
 .confirm2-btn { font: inherit; color: var(--accent); background: none; border: 2px solid transparent; padding: 0; min-height: 44px; cursor: pointer; text-decoration: underline; text-shadow: inherit; }
 .confirm2-btn.armed { color: #000; background: var(--danger); border-color: var(--danger); border-radius: 4px; padding: 0 12px; text-decoration: none; text-shadow: none; }
 .confirm2-cancel { min-height: 44px; }
+.btn-wide { display: block; width: 100%; box-sizing: border-box; text-align: center; margin: 4px 0 6px; }
