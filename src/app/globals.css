@@ -395,11 +395,16 @@ details.section[open] > summary::before { content: "\25BC  "; }
 .foe-pin { position: sticky; top: 0; z-index: 5; background: rgba(8, 10, 8, 0.97); margin: 0 -8px; padding: 4px 8px 2px; font-size: 0.9em; }
 .foe-pin-label { display: block; color: var(--accent); font-size: 0.75em; text-transform: uppercase; }
 
-/* --- Builder: Next/Back always sit at the bottom of the screen ------------ */
-.panel:has(> .builder) { display: flex; flex-direction: column; }
-.builder { flex: 1; display: flex; flex-direction: column; }
-.builder > .fill { flex: 1; display: flex; flex-direction: column; }
-.builder .sticky-confirm { margin-top: auto; bottom: 0; background: var(--screen); padding: 8px 0 4px; }
+/* --- Main buttons and Back always sit at the bottom of the screen -------- */
+/* The text box fills the screen; a .fill block (Pick, forms) stretches, and
+   its confirm bar or the page's .bottombar is pushed to the bottom. */
+.panel { display: flex; flex-direction: column; }
+.panel > .fill, .builder, .builder > .fill { flex: 1; display: flex; flex-direction: column; }
+.panel .fill > .sticky-confirm, .bottombar { margin-top: auto; position: sticky; bottom: 0; z-index: 4; background: var(--screen); padding: 8px 0 4px; }
+.bottombar .btn { display: block; width: 100%; text-align: center; box-sizing: border-box; margin-top: 0; }
+.bottombar .bar-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 44px; margin-top: 6px; }
+/* With a page bottom bar, inner confirm buttons stay in place so they never cover it. */
+.panel:has(> .bottombar) .sticky-confirm { position: static; margin-top: 6px; }
 .bar-back { margin-top: 8px; min-height: 32px; display: flex; align-items: center; }
 
 /* --- Two-tap confirm: first tap arms (red), second tap does it ------------ */

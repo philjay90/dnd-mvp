@@ -9,8 +9,7 @@ export default async function NewPartyPage() {
   return (
     <Screen art="/art/paddies.png" title="New party">
       <p>Every good adventure starts with a terrible name for your group.</p>
-      <SimpleForm action={createParty} name="name" label="Party name" submit="Found the party" maxLength={40} />
-      <p><Link className="link" href="/">&lt; Back</Link></p>
+      <SimpleForm action={createParty} name="name" label="Party name" submit="Found the party" maxLength={40} footer={<Link className="link" href="/">&lt; Back</Link>} />
     </Screen>
   );
 }

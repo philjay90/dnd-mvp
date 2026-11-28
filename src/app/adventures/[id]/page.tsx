@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BottomBar } from "@/components/BottomBar";
 import { EnemyStatus } from "@/components/Foes";
 import { TUTORIAL_ID } from "@/engine/modules/tutorial";
 import { cookies } from "next/headers";
@@ -150,13 +151,13 @@ export default async function AdventurePage({
       )}
 
       {finished ? (
-        <p>
+        <BottomBar>
           {tutorial ? (
             <Link className="btn" href="/">Find your friends</Link>
           ) : (
             <Link className="btn" href={`/parties/${adv.party_id}`}>Back to the party</Link>
           )}
-        </p>
+        </BottomBar>
       ) : (
         <>
           {!canVote ? (

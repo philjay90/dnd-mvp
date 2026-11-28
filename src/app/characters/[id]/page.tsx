@@ -10,6 +10,7 @@ import { nextRepaintAt, REPAINT_COOLDOWN_HOURS } from "@/lib/portraits";
 import { deleteCharacter, goAshore, repaintPortrait } from "../actions";
 import { activeTutorial } from "@/lib/tutorial";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { BottomBar } from "@/components/BottomBar";
 
 export const dynamic = "force-dynamic";
 // Painting a portrait runs in the background after the page responds.
@@ -61,12 +62,7 @@ export default async function CharacterPage({
       {data.portrait_status === "failed" && !painting && <p className="error">The last portrait didn&apos;t come out. Try again below.</p>}
       {e && <p className="error" role="alert">{e}</p>}
       {mine && !data.ashore && (
-        <div className="section">
-          <p>{sheet.name} is still out at the Low Tide, a mile offshore. Reach the shore to join a party.</p>
-          <form action={goAshore.bind(null, data.id)}>
-            <button className="btn" type="submit">{(await activeTutorial(data.id)) ? "Continue to shore" : "Head for shore"}</button>
-          </form>
-        </div>
+        <p>{sheet.name} is still out at the Low Tide, a mile offshore. Reach the shore to join a party.</p>
       )}
       <SheetView sheet={sheet} scars={data.scars} />
       {mine && (
@@ -90,17 +86,24 @@ export default async function CharacterPage({
           )}
         </details>
       )}
-      <div className="row">
-        <Link className="btn" href="/">Back to the bar</Link>
-        {mine && (
-          <ConfirmButton
-            action={deleteCharacter.bind(null, data.id)}
-            label="Retire this character"
-            armedLabel={`Tap again to delete ${sheet.name} forever`}
-            pendingText="Retiring..."
-          />
+      <BottomBar>
+        {mine && !data.ashore && (
+          <form action={goAshore.bind(null, data.id)}>
+            <button className="btn" type="submit">{(await activeTutorial(data.id)) ? "Continue to shore" : "Head for shore"}</button>
+          </form>
         )}
-      </div>
+        <div className="bar-row">
+          <Link className="link" href="/">&lt; Back to the bar</Link>
+          {mine && (
+            <ConfirmButton
+              action={deleteCharacter.bind(null, data.id)}
+              label="Retire"
+              armedLabel={`Tap again to delete ${sheet.name} forever`}
+              pendingText="Retiring..."
+            />
+          )}
+        </div>
+      </BottomBar>
     </Screen>
   );
 }

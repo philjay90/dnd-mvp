@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Choices, Screen } from "@/components/Screen";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { BottomBar } from "@/components/BottomBar";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buildCharacter, type CharacterChoices } from "@/engine/character";
 import { requireUser } from "@/lib/auth";
@@ -231,7 +232,12 @@ export default async function PartyPage({
         </details>
       )}
 
-      <ConfirmButton action={leaveParty.bind(null, party.id)} label="Leave this party" armedLabel={`Tap again to leave ${party.name}`} pendingText="Leaving..." />
+      <BottomBar>
+        <div className="bar-row">
+          <Link className="link" href="/">&lt; Back to the bar</Link>
+          <ConfirmButton action={leaveParty.bind(null, party.id)} label="Leave party" armedLabel={`Tap again to leave ${party.name}`} pendingText="Leaving..." />
+        </div>
+      </BottomBar>
     </Screen>
   );
 }
