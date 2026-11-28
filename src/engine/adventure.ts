@@ -87,6 +87,54 @@ export interface Scene {
   ending?: "victory" | "defeat" | "neutral";
   /** Background music; worked out from the scene when left out (see engine/music.ts). */
   music?: "public" | "underground" | "fight";
+  /** Spots players can examine on their own, without using a party turn (see engine/explore.ts). */
+  look?: Probe[];
+  /** Someone players can question on their own, without using a party turn. */
+  talk?: { npc: string; topics: Probe[] };
+}
+
+// ------------------------------------------------- look, talk and kit ---
+
+/** What a Look or Talk action gives. */
+export interface Find {
+  text: string;
+  /** A Journal entry: a clue for this adventure, or a lore fact about the world. */
+  journal?: { kind: "clue" | "lore"; text: string };
+  setFlag?: string;
+  /** An item id from the module's `items`, added to the party's Kit. */
+  item?: string;
+  gold?: number;
+  /** A check kind (e.g. "stealth"): the party's next roll of it has advantage. */
+  edge?: string;
+  /** Risky failures only: dice of damage to whoever tried. */
+  damage?: string;
+  /** The NPC clams up: nobody in the party can ask about this again. */
+  closeTopic?: boolean;
+}
+
+/** A Look spot or a Talk topic. */
+export interface Probe {
+  id: string;
+  label: string;
+  /** Who rolls is whoever takes the action. No check: it just works. */
+  check?: { kind: string; dc: number };
+  requiresFlag?: string;
+  /** Hidden until someone in the party has passive Perception at least this high. */
+  hidden?: number;
+  /** Shown as Risky: failure can hurt or close doors. */
+  risky?: boolean;
+  success: Find;
+  /** Required when there is a check. */
+  failure?: Find;
+}
+
+/** Something the party can carry during one adventure. */
+export interface Item {
+  id: string;
+  name: string;
+  text: string;
+  /** Single use: heal the most hurt party member, or give advantage on the party's next roll of a kind. */
+  use?: { heal?: number; edge?: string };
 }
 
 export interface AdventureModule {
@@ -96,6 +144,13 @@ export interface AdventureModule {
   maxTurns: number;
   start: string;
   scenes: Scene[];
+  /** Items the party can find in this adventure. */
+  items?: Item[];
+}
+
+/** True when the party has this story flag, or carries an item with this id. */
+export function hasFlag(state: { flags: string[]; kit?: string[] }, flag: string): boolean {
+  return state.flags.includes(flag) || !!state.kit?.includes(flag);
 }
 
 /**
@@ -145,7 +200,7 @@ export function validateModule(m: AdventureModule, partySize?: number): string[]
       const outs = [c.success, c.failure].filter(Boolean) as Outcome[];
       for (const o of outs) {
         if (!ids.has(o.goto)) errs.push(`Choice ${s.id}/${c.id} goes to missing scene ${o.goto}`);
-        if (o.effects?.damage && !/^\d{1,2}d\d{1,2}([+-]\d{1,2})?$/.test(o.effects.damage)) {
+        if (o.effects?.damage && !DICE.test(o.effects.damage)) {
           errs.push(`Bad damage dice in ${s.id}/${c.id}`);
         }
         if (o.effects?.heal !== undefined && (o.effects.heal < 0 || o.effects.heal > 50)) errs.push(`Bad heal in ${s.id}/${c.id}`);
@@ -154,6 +209,71 @@ export function validateModule(m: AdventureModule, partySize?: number): string[]
         if (!c.failure) errs.push(`Choice ${s.id}/${c.id} has a check but no failure outcome`);
         if (c.check.dc < 5 || c.check.dc > 25) errs.push(`DC out of range in ${s.id}/${c.id}`);
         if (!checkKindValid(c.check.kind)) errs.push(`Unknown check ${c.check.kind} in ${s.id}/${c.id}`);
+      }
+    }
+  }
+  errs.push(...validateProbes(m));
+  return errs;
+}
+
+const DICE = /^\d{1,2}d\d{1,2}([+-]\d{1,2})?$/;
+
+/** Look spots, Talk topics and items. */
+function validateProbes(m: AdventureModule): string[] {
+  const errs: string[] = [];
+  const items = new Set<string>();
+  for (const it of m.items ?? []) {
+    if (items.has(it.id)) errs.push(`Duplicate item ${it.id}`);
+    items.add(it.id);
+    if (!it.name.trim()) errs.push(`Item ${it.id} has no name`);
+    if (it.use?.heal !== undefined && (it.use.heal < 1 || it.use.heal > 20)) errs.push(`Bad heal on item ${it.id}`);
+    if (it.use?.edge && !checkKindValid(it.use.edge)) errs.push(`Unknown check ${it.use.edge} on item ${it.id}`);
+  }
+  for (const s of m.scenes) {
+    const probes = [...(s.look ?? []).map((p) => ["look", p] as const), ...(s.talk?.topics ?? []).map((p) => ["talk", p] as const)];
+    if ((s.look?.length || s.talk) && (s.fight || s.ending)) errs.push(`Scene ${s.id}: no Look or Talk in fights or endings`);
+    if (s.talk && !s.talk.npc.trim()) errs.push(`Scene ${s.id}: Talk needs an NPC name`);
+    if (s.talk && s.talk.topics.length === 0) errs.push(`Scene ${s.id}: Talk needs topics`);
+    const seen = new Set<string>();
+    for (const [kind, p] of probes) {
+      const where = `${s.id}/${kind}:${p.id}`;
+      if (seen.has(`${kind}:${p.id}`)) errs.push(`Duplicate ${where}`);
+      seen.add(`${kind}:${p.id}`);
+      if (p.check) {
+        if (!p.failure) errs.push(`${where} has a check but no failure`);
+        if (!checkKindValid(p.check.kind)) errs.push(`Unknown check ${p.check.kind} in ${where}`);
+        if (p.check.dc < 5 || p.check.dc > 25) errs.push(`DC out of range in ${where}`);
+      }
+      if (p.hidden !== undefined && (p.hidden < 8 || p.hidden > 20)) errs.push(`Hidden number out of range in ${where}`);
+      for (const f of [p.success, p.failure].filter(Boolean) as Find[]) {
+        if (f.item && !items.has(f.item)) errs.push(`${where} gives unknown item ${f.item}`);
+        if (f.edge && !checkKindValid(f.edge)) errs.push(`${where} gives an edge on unknown check ${f.edge}`);
+        if (f.damage && !DICE.test(f.damage)) errs.push(`Bad damage dice in ${where}`);
+        if (f.damage && !p.risky) errs.push(`${where} can hurt but isn't marked risky`);
+      }
+    }
+  }
+  return errs;
+}
+
+/**
+ * Every clue has to pay off: each flag a Look or Talk sets must be needed by a
+ * choice or another Look/Talk somewhere, and each clue must come with a flag,
+ * an item, an edge or scrip. Lore is its own reward. Returns problems.
+ */
+export function deadEnds(m: AdventureModule): string[] {
+  const errs: string[] = [];
+  const needed = new Set<string>();
+  for (const s of m.scenes) {
+    for (const c of s.choices) if (c.requiresFlag) needed.add(c.requiresFlag);
+    for (const p of [...(s.look ?? []), ...(s.talk?.topics ?? [])]) if (p.requiresFlag) needed.add(p.requiresFlag);
+  }
+  for (const s of m.scenes) {
+    for (const p of [...(s.look ?? []), ...(s.talk?.topics ?? [])]) {
+      const f = p.success;
+      if (f.setFlag && !needed.has(f.setFlag)) errs.push(`${s.id}/${p.id} sets flag ${f.setFlag}, but nothing uses it`);
+      if (f.journal?.kind === "clue" && !f.setFlag && !f.item && !f.edge && !f.gold) {
+        errs.push(`${s.id}/${p.id} gives a clue that leads nowhere (add a flag, item, edge or scrip, or make it lore)`);
       }
     }
   }
@@ -189,6 +309,26 @@ export interface AdventureState {
   res?: Record<string, Resources>;
   /** Seats knocked out at some point this adventure (each gets a scar). */
   knockouts?: string[];
+  /** What the party has learned and found (see engine/explore.ts). */
+  journal?: JournalEntry[];
+  /** Item ids the party carries. */
+  kit?: string[];
+  /** Check kinds the party's next roll of has advantage. */
+  edges?: string[];
+  /** Look/Talk keys ("scene/look:id") and the seats that tried and failed them. */
+  tried?: Record<string, string[]>;
+  /** Look/Talk keys that are finished for the whole party (found, or the NPC clammed up). */
+  solved?: string[];
+  /** Look/Talk/Kit actions each seat has taken in the current scene. */
+  spent?: Record<string, number>;
+}
+
+export interface JournalEntry {
+  turn: number;
+  kind: "clue" | "lore" | "item";
+  text: string;
+  /** Who found it (character name). */
+  by: string;
 }
 
 export interface Vote {
@@ -204,7 +344,7 @@ export interface TurnLog {
   choiceLabel: string;
   votes: { seatId: string; name: string; choiceId: string; auto: boolean }[];
   decidedBy: "majority" | "tie-break" | "override" | "plans";
-  check?: { kind: string; dc: number; rolls: { name: string; roll: number; bonus: number; total: number }[]; success: boolean };
+  check?: { kind: string; dc: number; rolls: { name: string; roll: number; bonus: number; total: number }[]; success: boolean; advantage?: boolean };
   text: string;
   hpChanges: { name: string; delta: number; knockedOut: boolean }[];
   /** Fight turns: the blow-by-blow, and how it stands. */
@@ -246,7 +386,7 @@ export function getScene(m: AdventureModule, id: string): Scene {
 /** The choices a given seat may pick right now. */
 export function choicesFor(scene: Scene, state: AdventureState, seat: Seat): Choice[] {
   return scene.choices.filter(
-    (c) => (!c.classOnly || c.classOnly === seat.sheet.classId) && (!c.requiresFlag || state.flags.includes(c.requiresFlag)),
+    (c) => (!c.classOnly || c.classOnly === seat.sheet.classId) && (!c.requiresFlag || hasFlag(state, c.requiresFlag)),
   );
 }
 
@@ -339,14 +479,17 @@ export function resolveTurn(args: {
       who === "best"
         ? [voters.reduce((a, b) => (checkBonus(b.sheet, kind) > checkBonus(a.sheet, kind) ? b : a))]
         : voters;
+    // An edge (a clue, a tool) gives advantage on this kind of roll, once.
+    const advantage = !!state.edges?.includes(kind);
+    if (advantage) state.edges = state.edges!.filter((e) => e !== kind);
     const rolls = rollers.map((s) => {
-      const r = rollD20(rng).kept;
+      const r = rollD20(rng, advantage ? "advantage" : "normal").kept;
       const bonus = checkBonus(s.sheet, kind);
       return { name: s.sheet.name, roll: r, bonus, total: r + bonus };
     });
     const passes = rolls.filter((r) => r.total >= dc).length;
     const success = who === "best" ? passes === 1 : passes * 2 >= rolls.length;
-    checkLog = { kind, dc, rolls, success };
+    checkLog = { kind, dc, rolls, success, ...(advantage ? { advantage } : {}) };
     if (!success) outcome = choice.failure!;
     roller = rollers[0];
   }
@@ -395,6 +538,8 @@ export function resolveTurn(args: {
  */
 function advance(m: AdventureModule, state: AdventureState, seats: Seat[], log: TurnLog, goto: string) {
   state.turn += 1;
+  // A new scene: everyone gets their Look/Talk actions back.
+  if (goto !== state.sceneId) state.spent = {};
   state.sceneId = goto;
   const next = getScene(m, state.sceneId);
   const allDown = seats.every((s) => state.hp[s.id] === 0);

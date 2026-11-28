@@ -16,7 +16,9 @@ import { companionPortrait } from "@/engine/companions";
 import { Portrait } from "@/components/Portrait";
 import { BACKGROUNDS } from "@/engine/srd/backgrounds";
 import { signed, type Ability, type SkillId } from "@/engine/srd/core";
-import { castVote, markSeen } from "../actions";
+import { act, castVote, closeAct, markSeen } from "../actions";
+import type { ActionLog } from "@/engine/explore";
+import { JournalBody, KitPanel, ProbePanel, TabBar, tabsFor, type Tab } from "./Explore";
 import { sceneMusic } from "@/engine/music";
 import { VoteForm, type ChoiceView } from "./VoteForm";
 
@@ -29,10 +31,10 @@ export default async function AdventurePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ change?: string; panel?: string }>;
+  searchParams: Promise<{ change?: string; panel?: string; tab?: string; act?: string; e?: string }>;
 }) {
   const { id } = await params;
-  const { change, panel } = await searchParams;
+  const { change, panel, tab: tabParam, act: actParam, e: errorMsg } = await searchParams;
   const { supabase, user } = await requireUser();
 
   // If the deadline passed while nobody was looking, settle the turn now.
@@ -69,6 +71,9 @@ export default async function AdventurePage({
   const seen = Number((await cookies()).get(`seen-${id}`)?.value ?? 0);
   if (log && log.turn > seen) {
     const prevScene = adv.module.scenes.find((s) => s.id === log.sceneId) ?? scene;
+    // What people found with Look and Talk while waiting for this turn.
+    const { data: actionRows } = await supabase.from("adventure_actions").select("log").eq("adventure_id", id).eq("turn", log.turn).order("id");
+    const recap = (actionRows ?? []).map((r) => r.log as ActionLog);
     return (
       <Screen
         art={sceneArt(prevScene, adv.state)}
@@ -78,7 +83,7 @@ export default async function AdventurePage({
         status={`Turn ${log.turn} result`}
         overlay={
           <ResultSequence
-            steps={resultSteps(log, seatById, adv.module)}
+            steps={resultSteps(log, seatById, adv.module, adv.seats.filter((x) => x.id.startsWith("u:")).length > 1 ? recap : [])}
             action={markSeen.bind(null, id, log.turn)}
             finalLabel={finished ? "See how it ends" : "Continue"}
           />
@@ -99,12 +104,15 @@ export default async function AdventurePage({
       myVote.choice_id
     : undefined;
 
-  const view = (c: { id: string; label: string; sub?: string; classOnly?: string; check?: Check }): ChoiceView => ({
+  const view = (c: { id: string; label: string; sub?: string; classOnly?: string; check?: Check; requiresFlag?: string }): ChoiceView => ({
     id: c.id,
     label: c.label,
     classOnly: c.classOnly,
+    unlocked: !!c.requiresFlag,
     sub: c.sub,
-    check: c.check ? `${checkName(c.check.kind)}, DC ${c.check.dc}${c.check.who === "all" ? ", everyone rolls" : ""}` : undefined,
+    check: c.check
+      ? `${checkName(c.check.kind)}, DC ${c.check.dc}${c.check.who === "all" ? ", everyone rolls" : ""}${adv.state.edges?.includes(c.check.kind) ? ", with advantage" : ""}`
+      : undefined,
     hint: c.check ? checkHint(c.check.kind, c.check.who, awake, mySeat) : undefined,
     voters: (votes ?? [])
       .filter((v) => v.choice_id === c.id)
@@ -113,15 +121,43 @@ export default async function AdventurePage({
       .map((s) => ({ name: s.sheet.name, cls: s.sheet.classId })),
   });
 
+  const tabs = finished ? [] : tabsFor(scene, adv.module, adv.state);
+  const tab: Tab = tabs.some((t) => t.id === tabParam) ? (tabParam as Tab) : "decide";
+  const doAct = act.bind(null, adv.id, tab);
+  // The result of a Look/Talk/Kit action this player just took.
+  const { data: actRow } = actParam
+    ? await supabase.from("adventure_actions").select("log, seat_id").eq("id", Number(actParam)).eq("adventure_id", id).maybeSingle()
+    : { data: null };
+  const actLog = actRow && actRow.seat_id === mySeat?.id ? (actRow.log as ActionLog) : undefined;
+
   return (
     <Screen
       art={sceneArt(scene, adv.state)}
       music={finished ? "public" : sceneMusic(scene)}
       title={finished && !scene.ending ? "The End" : scene.title}
       status={status}
-      menuItems={[{ href: `/adventures/${id}?panel=party`, label: "Party status" }]}
+      menuItems={[
+        { href: `/adventures/${id}?panel=party`, label: "Party status" },
+        { href: `/adventures/${id}?panel=journal`, label: `Journal${adv.state.journal?.length ? ` (${adv.state.journal.length})` : ""}` },
+      ]}
       overlay={
-        panel === "party" ? (
+        actLog ? (
+          <ResultSequence steps={actionSteps(actLog)} action={closeAct.bind(null, id, tab)} finalLabel="Continue" />
+        ) : panel === "journal" ? (
+          <ArtModal
+            title="Journal"
+            foot={
+              <>
+                <span />
+                <Link className="btnlike" href={`/adventures/${id}`}>Close</Link>
+              </>
+            }
+          >
+            <div className="art-modal-body">
+              <JournalBody journal={adv.state.journal ?? []} />
+            </div>
+          </ArtModal>
+        ) : panel === "party" ? (
           <ArtModal
             title="Party status"
             foot={
@@ -167,7 +203,13 @@ export default async function AdventurePage({
         </BottomBar>
       ) : (
         <>
-          {!canVote ? (
+          {errorMsg && <p className="error">{errorMsg}</p>}
+          <TabBar tabs={tabs} current={tab} base={`/adventures/${id}`} />
+          {tab === "look" || tab === "talk" ? (
+            <ProbePanel kind={tab} scene={scene} state={adv.state} seats={seats} me={mySeat} action={doAct} />
+          ) : tab === "kit" ? (
+            <KitPanel module={adv.module} state={adv.state} me={mySeat} action={doAct} />
+          ) : !canVote ? (
             <p className="dim">{mySeat ? "You're knocked out. Your friends decide for now." : "You're watching this adventure."}</p>
           ) : myVote && change !== "1" ? (
             <div className="panel-box">
@@ -266,9 +308,60 @@ function PartyStatus({ seats, state, portraits }: { seats: Seat[]; state: Advent
   );
 }
 
-/** The pop-ups shown after a turn: the dice, then what happened. */
-function resultSteps(log: TurnLog, seatById: Map<string, Seat>, module: AdventureRow["module"]): ResultStep[] {
+/** The pop-ups after a Look, Talk or Kit action: the dice, then what you found. */
+function actionSteps(a: ActionLog): ResultStep[] {
   const steps: ResultStep[] = [];
+  if (a.check) {
+    steps.push({
+      kind: "dice",
+      title: `${checkName(a.check.kind)} check${a.check.advantage ? " (advantage)" : ""}`,
+      dc: a.check.dc,
+      rolls: [{ name: a.name, roll: a.check.roll, bonus: a.check.bonus, total: a.check.total }],
+      success: a.check.success,
+    });
+  }
+  steps.push({
+    kind: "text",
+    title: a.label,
+    body: (
+      <>
+        <p>{a.text}</p>
+        {a.journal && (
+          <p className="ok">
+            {a.journal.kind === "item" ? "Added to the Kit" : "Added to the Journal"}: {a.journal.text}
+          </p>
+        )}
+        {a.hpChanges.length > 0 && (
+          <p className="dim">{a.hpChanges.map((h) => `${h.name} ${h.delta > 0 ? "+" : ""}${h.delta} HP${h.knockedOut ? " (knocked out!)" : ""}`).join(", ")}</p>
+        )}
+      </>
+    ),
+  });
+  return steps;
+}
+
+/** The pop-ups shown after a turn: what people found while waiting, the dice, then what happened. */
+function resultSteps(log: TurnLog, seatById: Map<string, Seat>, module: AdventureRow["module"], recap: ActionLog[] = []): ResultStep[] {
+  const steps: ResultStep[] = [];
+  if (recap.length) {
+    steps.push({
+      kind: "text",
+      title: "While you waited",
+      body: (
+        <>
+          {recap.map((a, k) => {
+            const s = seatById.get(a.seatId);
+            return (
+              <p key={k} className="line">
+                <span className={s ? `cls-${s.sheet.classId}` : undefined}>{a.name}</span>: {a.label}.{" "}
+                {a.journal ? <span className="ok">{a.journal.text}</span> : <span className="dim">{a.success ? "Done." : "No luck."}</span>}
+              </p>
+            );
+          })}
+        </>
+      ),
+    });
+  }
   const name = (seatId: string, fallback: string) => {
     const s = seatById.get(seatId);
     return <span className={s ? `cls-${s.sheet.classId}` : undefined}>{fallback}</span>;
@@ -318,7 +411,7 @@ function resultSteps(log: TurnLog, seatById: Map<string, Seat>, module: Adventur
   const label = (choiceId: string) =>
     module.scenes.find((s) => s.id === log.sceneId)?.choices.find((c) => c.id === choiceId)?.label ?? choiceId;
   if (log.check) {
-    steps.push({ kind: "dice", title: `${checkName(log.check.kind)} check`, dc: log.check.dc, rolls: log.check.rolls, success: log.check.success });
+    steps.push({ kind: "dice", title: `${checkName(log.check.kind)} check${log.check.advantage ? " (advantage)" : ""}`, dc: log.check.dc, rolls: log.check.rolls, success: log.check.success });
   }
   steps.push({
     kind: "text",

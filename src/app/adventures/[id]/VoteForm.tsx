@@ -6,6 +6,8 @@ export interface ChoiceView {
   id: string;
   label: string;
   classOnly?: string;
+  /** Opened up by something the party found or did. */
+  unlocked?: boolean;
   /** e.g. "Stealth check, DC 12" */
   check?: string;
   /** e.g. "Best: Wren +7 (Criminal past). You: +7" */
@@ -48,6 +50,7 @@ export function VoteForm({
         title: (
           <>
             {c.classOnly && <span className={`badge cls-${c.classOnly}`}>{c.classOnly.toUpperCase()} ONLY</span>}
+            {c.unlocked && <span className="badge ok">UNLOCKED</span>}
             {c.label}
           </>
         ),
