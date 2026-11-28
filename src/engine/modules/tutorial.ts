@@ -96,7 +96,7 @@ export const TUTORIAL: AdventureModule = {
     {
       id: "launch",
       title: "Into the Bay",
-      art: "/art/bay.png",
+      art: "/art/crab.png",
       lighting: "open water in a tropical bay, night, moonlight, distant shore lights",
       text:
         "You push off from the Low Tide. Halfway across, the water goes still. Something big scrapes along the bottom of your boat, and a pair of stalked eyes rises out of the dark water.\n\nTIP: Before most fights you get a chance to avoid or soften them. This time there's no avoiding it, but how you start matters.",
@@ -116,7 +116,7 @@ export const TUTORIAL: AdventureModule = {
     {
       id: "fight",
       title: "Something in the Water",
-      art: "/art/bay.png",
+      art: "/art/crab.png",
       lighting: "open water in a tropical bay, night, moonlight, distant shore lights",
       text:
         "A reef crab the size of a car heaves itself onto your boat, claws snapping.\n\nTIP: In a fight you pick a PLAN each turn, and the game plays out the next two rounds of combat. Then you choose again. If you drop to 0 HP you're knocked out, not killed.",
