@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Choices, Screen } from "@/components/Screen";
+import { ConfirmButton } from "@/components/ConfirmButton";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buildCharacter, type CharacterChoices } from "@/engine/character";
 import { requireUser } from "@/lib/auth";
@@ -192,9 +193,7 @@ export default async function PartyPage({
           <div className="who-row" key={c.id}>
             <Portrait url={companionPortrait(c.id)} name={s.name} classId={s.classId} size={40} />
             <span className="dim">AI:</span> <span className={`cls-${s.classId}`}>{s.name}, {s.species.name} {s.className}</span>{" "}
-            <form action={dismissCompanion.bind(null, party.id, c.id)} style={{ display: "inline" }}>
-              <SubmitButton className="linkbtn" pendingText="...">dismiss</SubmitButton>
-            </form>
+            <ConfirmButton action={dismissCompanion.bind(null, party.id, c.id)} label="dismiss" armedLabel={`Tap again to dismiss ${s.name}`} pendingText="..." />
           </div>
         );
       })}
@@ -232,12 +231,7 @@ export default async function PartyPage({
         </details>
       )}
 
-      <details className="section">
-        <summary>Leave this party</summary>
-        <form action={leaveParty.bind(null, party.id)}>
-          <SubmitButton className="linkbtn" pendingText="...">Yes, leave {party.name}</SubmitButton>
-        </form>
-      </details>
+      <ConfirmButton action={leaveParty.bind(null, party.id)} label="Leave this party" armedLabel={`Tap again to leave ${party.name}`} pendingText="Leaving..." />
     </Screen>
   );
 }

@@ -9,7 +9,9 @@ export default async function NewCharacterPage() {
   await requireUser();
   return (
     <Screen art="/art/bar.png" title="New character">
-      <Builder />
+      <div className="builder">
+        <Builder />
+      </div>
     </Screen>
   );
 }

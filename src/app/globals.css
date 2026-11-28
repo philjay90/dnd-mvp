@@ -250,11 +250,11 @@ button:disabled { cursor: progress; }
 .check-row.blocked { opacity: 0.45; cursor: not-allowed; }
 .check-row:has(input:focus-visible) { outline: 2px solid var(--accent); }
 .sticky-confirm { position: sticky; bottom: 6px; margin-top: 6px; z-index: 4; }
-.sticky-confirm button {
+.sticky-confirm > button {
   width: 100%; min-height: 44px; font: inherit; cursor: pointer;
   color: var(--bg, #000); background: var(--accent); border: 2px solid var(--accent); border-radius: 4px;
 }
-.sticky-confirm button:disabled { cursor: default; color: var(--dim); background: var(--bg); border-color: var(--line); }
+.sticky-confirm > button:disabled { cursor: default; color: var(--dim); background: var(--bg); border-color: var(--line); }
 .check-row.only-fighter { border-color: var(--fighter); }
 .check-row.only-rogue { border-color: var(--rogue); }
 .check-row.only-cleric { border-color: var(--cleric); }
@@ -394,3 +394,17 @@ details.section[open] > summary::before { content: "\25BC  "; }
 .foe.target { background: rgba(255, 122, 92, 0.12); outline: 1px solid var(--danger); }
 .foe-pin { position: sticky; top: 0; z-index: 5; background: rgba(8, 10, 8, 0.97); margin: 0 -8px; padding: 4px 8px 2px; font-size: 0.9em; }
 .foe-pin-label { display: block; color: var(--accent); font-size: 0.75em; text-transform: uppercase; }
+
+/* --- Builder: Next/Back always sit at the bottom of the screen ------------ */
+.panel:has(> .builder) { display: flex; flex-direction: column; }
+.builder { flex: 1; display: flex; flex-direction: column; }
+.builder > .fill { flex: 1; display: flex; flex-direction: column; }
+.builder .sticky-confirm { margin-top: auto; bottom: 0; background: var(--screen); padding: 8px 0 4px; }
+.bar-back { margin-top: 8px; min-height: 32px; display: flex; align-items: center; }
+
+/* --- Two-tap confirm: first tap arms (red), second tap does it ------------ */
+.confirm2 { display: inline-flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
+.confirm2.wide { display: flex; }
+.confirm2-btn { font: inherit; color: var(--accent); background: none; border: 2px solid transparent; padding: 0; min-height: 44px; cursor: pointer; text-decoration: underline; text-shadow: inherit; }
+.confirm2-btn.armed { color: #000; background: var(--danger); border-color: var(--danger); border-radius: 4px; padding: 0 12px; text-decoration: none; text-shadow: none; }
+.confirm2-cancel { min-height: 44px; }

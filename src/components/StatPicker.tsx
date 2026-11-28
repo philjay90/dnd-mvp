@@ -1,5 +1,7 @@
 "use client";
 
+import type React from "react";
+
 import { useState } from "react";
 import { ABILITIES, ABILITY_NAMES, abilityMod, signed, type Ability } from "@/engine/srd/core";
 import {
@@ -21,11 +23,13 @@ export function StatPicker({
   backgroundId,
   initial,
   onConfirm,
+  footer,
 }: {
   classId: string;
   backgroundId: string;
   initial?: Record<Ability, number>;
   onConfirm: (base: Record<Ability, number>) => void;
+  footer?: React.ReactNode;
 }) {
   const recommended = defaultBase(classId);
   const [base, setBase] = useState<Record<Ability, number>>(initial ?? recommended);
@@ -36,7 +40,7 @@ export function StatPicker({
   const isDefault = ABILITIES.every((ab) => base[ab] === recommended[ab]);
 
   return (
-    <div>
+    <div className="fill">
       <p className="line">
         Points left: <b className={left === 0 ? "ok" : ""}>{left}</b> of {POINT_BUY_BUDGET}
         {!isDefault && (
@@ -75,6 +79,7 @@ export function StatPicker({
         <button className="btn" type="button" onClick={() => onConfirm(base)}>
           {left > 0 ? `Next (${left} point${left === 1 ? "" : "s"} unspent)` : "Next"}
         </button>
+        {footer && <div className="bar-back">{footer}</div>}
       </div>
     </div>
   );

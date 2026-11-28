@@ -41,6 +41,7 @@ export function Pick({
   onConfirm,
   note,
   layout = "list",
+  footer,
   children,
 }: {
   options: PickOption[];
@@ -60,6 +61,8 @@ export function Pick({
   /** "grid": two columns of short names, with the ticked one's details in a box below. */
   layout?: "list" | "grid";
   children?: ReactNode;
+  /** Shown under the confirm button, inside the bottom bar (e.g. a Back link). */
+  footer?: ReactNode;
 }) {
   const [picked, setPicked] = useState<string[]>(initial.filter((id) => options.some((o) => o.id === id)));
   const limit = multiple ? (max ?? options.length) : 1;
@@ -85,10 +88,11 @@ export function Pick({
         disabled={picked.length === 0}
         submit={!!action}
         onClick={onConfirm ? () => onConfirm(picked) : undefined}
+        footer={footer}
       />
     </>
   );
-  return action ? <form action={action}>{body}</form> : <div>{body}</div>;
+  return action ? <form className="fill" action={action}>{body}</form> : <div className="fill">{body}</div>;
 }
 
 function Describe({ option }: { option?: PickOption }) {
@@ -164,12 +168,14 @@ function Confirm({
   disabled,
   submit,
   onClick,
+  footer,
 }: {
   label: string;
   pendingText: string;
   disabled: boolean;
   submit: boolean;
   onClick?: () => void;
+  footer?: ReactNode;
 }) {
   const { pending } = useFormStatus();
   return (
@@ -177,6 +183,7 @@ function Confirm({
       <button type={submit ? "submit" : "button"} disabled={disabled || pending} onClick={onClick} aria-busy={pending}>
         {pending ? <span className="blink">{pendingText}</span> : label}
       </button>
+      {footer && <div className="bar-back">{footer}</div>}
     </div>
   );
 }

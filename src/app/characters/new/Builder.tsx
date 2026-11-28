@@ -38,6 +38,7 @@ export function Builder() {
       <>
         <p>Build your own hero, or grab a ready-made one and go.</p>
         <Pick
+          key={step}
           layout="grid"
           options={[
             { id: "own", title: "Build my own", sub: "Choose what you are, your class and your past, step by step." },
@@ -63,6 +64,7 @@ export function Builder() {
       <>
         <p>Step 1 of 6. What are you?</p>
         <Pick
+          key={step}
           layout="grid"
           options={SPECIES.map((s) => ({ id: s.id, title: s.name, sub: s.blurb, image: `/builder/${s.id}.png`, details: [`Looks: ${s.looks}`] }))}
           initial={c.speciesId ? [c.speciesId] : []}
@@ -71,8 +73,8 @@ export function Builder() {
             const sp = SPECIES.find((x) => x.id === id);
             pick(id === c.speciesId ? { speciesId: id } : { speciesId: id, variantId: undefined }, sp?.variants ? "variant" : "class");
           }}
+          footer={back("start")}
         />
-        {back("start")}
       </>
     );
   }
@@ -82,13 +84,14 @@ export function Builder() {
       <>
         <p>Step 1 of 6. Choose your {species.variantLabel?.toLowerCase()}.</p>
         <Pick
+          key={step}
           layout="grid"
           options={species.variants.map((v) => ({ id: v.id, title: v.name, sub: v.note }))}
           initial={c.variantId ? [c.variantId] : []}
           confirm="Next"
           onConfirm={([id]) => pick({ variantId: id }, "class")}
+          footer={back("species")}
         />
-        {back("species")}
       </>
     );
   }
@@ -98,13 +101,14 @@ export function Builder() {
       <>
         <p>Step 2 of 6. How do you fight?</p>
         <Pick
+          key={step}
           layout="grid"
           options={CLASSES.map((k) => ({ id: k.id, title: k.name, sub: k.blurb, className: `only-${k.id}`, image: `/builder/${k.id}.png`, details: [`Looks: ${k.looks}`, `Plays: ${k.plays}`] }))}
           initial={c.classId ? [c.classId] : []}
           confirm="Next"
           onConfirm={([id]) => pick({ classId: id, ...(id !== c.classId ? { base: undefined } : {}) } as Partial<CharacterChoices>, "background")}
+          footer={back(species?.variants ? "variant" : "species")}
         />
-        {back(species?.variants ? "variant" : "species")}
       </>
     );
   }
@@ -114,13 +118,14 @@ export function Builder() {
       <>
         <p>Step 3 of 6. What did you do before all this?</p>
         <Pick
+          key={step}
           layout="grid"
           options={BACKGROUNDS.map((b) => ({ id: b.id, title: b.name, sub: b.blurb, details: [`Good at: ${b.skills.map((k) => SKILLS[k].name).join(", ")}. Starts with: ${b.tool}.`] }))}
           initial={c.backgroundId ? [c.backgroundId] : []}
           confirm="Next"
           onConfirm={([id]) => pick({ backgroundId: id } as Partial<CharacterChoices>, "stats")}
+          footer={back("class")}
         />
-        {back("class")}
       </>
     );
   }
@@ -129,8 +134,7 @@ export function Builder() {
     return (
       <>
         <p>Step 4 of 6. Set your ability scores, or keep the recommended ones for your class.</p>
-        <StatPicker classId={c.classId} backgroundId={c.backgroundId} initial={c.base} onConfirm={(base) => pick({ base }, "name")} />
-        {back("background")}
+        <StatPicker classId={c.classId} backgroundId={c.backgroundId} initial={c.base} onConfirm={(base) => pick({ base }, "name")} footer={back("background")} />
       </>
     );
   }
@@ -138,6 +142,7 @@ export function Builder() {
   if (step === "name") {
     return (
       <form
+        className="fill"
         onSubmit={(e) => {
           e.preventDefault();
           const name = String(new FormData(e.currentTarget).get("name") ?? "");
@@ -153,9 +158,9 @@ export function Builder() {
         <label htmlFor="name">Character name</label>
         <input id="name" name="name" type="text" defaultValue={c.name ?? ""} required minLength={2} maxLength={30} autoFocus />
         {error && <p className="error" role="alert">{error}</p>}
-        <div className="row">
+        <div className="sticky-confirm">
           <button className="btn" type="submit">Next</button>
-          {back(c.backgroundId && !PREMADES.some((p) => p.name === c.name) ? "stats" : "start")}
+          <div className="bar-back">{back(c.backgroundId && !PREMADES.some((p) => p.name === c.name) ? "stats" : "start")}</div>
         </div>
       </form>
     );
@@ -170,8 +175,8 @@ export function Builder() {
           confirm="Next"
           onConfirm={(look) => pick({ look }, "review")}
           note="You can repaint from your character sheet, once every 72 hours."
+          footer={back("name")}
         />
-        {back("name")}
       </>
     );
   }
@@ -184,11 +189,12 @@ export function Builder() {
     return <p className="error">{(err as Error).message}</p>;
   }
   return (
-    <>
+    <div className="fill">
       <h2>{sheet.name}</h2>
       <SheetView sheet={sheet} />
       {error && <p className="error" role="alert">{error}</p>}
-      <div className="row">
+      <p className="dim line">Saving also paints your pixel-art portrait. It takes about half a minute.</p>
+      <div className="sticky-confirm">
         <button
           className="btn"
           type="button"
@@ -202,9 +208,8 @@ export function Builder() {
         >
           {pending ? "Saving..." : "Save character"}
         </button>
-        {back("look")}
+        <div className="bar-back">{back("look")}</div>
       </div>
-      <p className="dim line">Saving also paints your pixel-art portrait. It takes about half a minute.</p>
-    </>
+    </div>
   );
 }

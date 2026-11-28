@@ -9,6 +9,7 @@ import { requireUser } from "@/lib/auth";
 import { nextRepaintAt, REPAINT_COOLDOWN_HOURS } from "@/lib/portraits";
 import { deleteCharacter, goAshore, repaintPortrait } from "../actions";
 import { activeTutorial } from "@/lib/tutorial";
+import { ConfirmButton } from "@/components/ConfirmButton";
 
 export const dynamic = "force-dynamic";
 // Painting a portrait runs in the background after the page responds.
@@ -92,12 +93,12 @@ export default async function CharacterPage({
       <div className="row">
         <Link className="btn" href="/">Back to the bar</Link>
         {mine && (
-          <details>
-            <summary className="link">Retire this character</summary>
-            <form action={deleteCharacter.bind(null, data.id)}>
-              <button className="linkbtn" type="submit">Yes, delete {sheet.name} forever</button>
-            </form>
-          </details>
+          <ConfirmButton
+            action={deleteCharacter.bind(null, data.id)}
+            label="Retire this character"
+            armedLabel={`Tap again to delete ${sheet.name} forever`}
+            pendingText="Retiring..."
+          />
         )}
       </div>
     </Screen>

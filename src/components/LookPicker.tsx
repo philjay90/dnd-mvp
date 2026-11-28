@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { AGE_STEPS, BUILD_STEPS, LOOK_CATEGORIES, type Look } from "@/engine/looks";
 
@@ -13,12 +13,14 @@ export function LookPicker({
   confirm,
   action,
   onConfirm,
+  footer,
   note,
 }: {
   initial: Look;
   confirm: string;
   action?: (form: FormData) => void | Promise<void>;
   onConfirm?: (look: Look) => void;
+  footer?: ReactNode;
   note?: string;
 }) {
   const [look, setLook] = useState<Look>(initial);
@@ -43,10 +45,10 @@ export function LookPicker({
         </fieldset>
       ))}
       {note && <p className="dim line">{note}</p>}
-      <Confirm label={confirm} submit={!!action} onClick={onConfirm ? () => onConfirm(look) : undefined} />
+      <Confirm label={confirm} submit={!!action} onClick={onConfirm ? () => onConfirm(look) : undefined} footer={footer} />
     </>
   );
-  return action ? <form action={action}>{body}</form> : <div>{body}</div>;
+  return action ? <form className="fill" action={action}>{body}</form> : <div className="fill">{body}</div>;
 }
 
 function Slider({
@@ -72,13 +74,14 @@ function Slider({
   );
 }
 
-function Confirm({ label, submit, onClick }: { label: string; submit: boolean; onClick?: () => void }) {
+function Confirm({ label, submit, onClick, footer }: { label: string; submit: boolean; onClick?: () => void; footer?: ReactNode }) {
   const { pending } = useFormStatus();
   return (
     <div className="sticky-confirm">
       <button type={submit ? "submit" : "button"} disabled={pending} onClick={onClick}>
         {pending ? <span className="blink">Sending to the painter...</span> : label}
       </button>
+      {footer && <div className="bar-back">{footer}</div>}
     </div>
   );
 }
