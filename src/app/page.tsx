@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Choices, Screen } from "@/components/Screen";
 import { Portrait } from "@/components/Portrait";
+import { HomeScreenHint } from "@/components/HomeScreenHint";
 import { supabaseServer } from "@/lib/supabase/server";
 import { SPECIES } from "@/engine/srd/species";
 import { CLASSES } from "@/engine/srd/classes";
@@ -41,6 +42,7 @@ export default async function Home() {
 
   return (
     <Screen title="The Low Tide" status={profile?.display_name ?? ""}>
+      <HomeScreenHint />
       <p>Welcome back, {profile?.display_name ?? "stranger"}. What will you do?</p>
 
       <h2 id="characters">Your characters</h2>

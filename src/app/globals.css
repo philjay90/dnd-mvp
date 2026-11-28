@@ -16,6 +16,14 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); }
+/* Phone browsers: no double-tap zoom or tap delay, no font inflation in landscape,
+   no grey flash on tap. Pull-to-refresh is kept on purpose: it's how you check
+   whether your friends have voted. */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+button, .btn, .linkbtn, summary, .check-row, .chip, .choices a { -webkit-user-select: none; user-select: none; }
+.banner img { -webkit-touch-callout: none; }
+/* Instant press feedback so taps feel quick. */
+button:active:not(:disabled), .btn:active, .choices a:active, .check-row:active, .gmenu summary:active { filter: brightness(1.25); transform: translateY(1px); }
 body {
   color: var(--text);
   font-family: var(--font-crt), "Courier New", monospace;
@@ -26,10 +34,11 @@ body {
 
 /* --- The CRT monitor ---------------------------------------------------- */
 .crt {
-  min-height: 100dvh;
+  min-height: 100vh;
+  min-height: 100dvh; /* follows Safari's toolbar as it shows and hides */
   display: flex;
   justify-content: center;
-  padding: 6px;
+  padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
 }
 .monitor {
   position: relative;
@@ -417,7 +426,9 @@ details.section[open] > summary::before { content: "\25BC  "; }
    its confirm bar or the page's .bottombar is pushed to the bottom. */
 .panel { display: flex; flex-direction: column; }
 .panel > .fill, .builder, .builder > .fill { flex: 1; display: flex; flex-direction: column; }
-.panel .fill > .sticky-confirm, .bottombar { margin-top: auto; position: sticky; bottom: 0; z-index: 4; background: var(--screen); padding: 8px 0 4px; }
+.panel .fill > .sticky-confirm, .bottombar { margin-top: auto; position: sticky; bottom: 0; z-index: 4; background: var(--screen); padding: 8px 0 calc(4px + env(safe-area-inset-bottom)); }
+/* Inner scroll areas don't drag the whole page or bounce it. */
+.art-modal-body, .gmenu-box { overscroll-behavior: contain; }
 .bottombar .btn { display: block; width: 100%; text-align: center; box-sizing: border-box; margin-top: 0; }
 .bottombar .bar-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 44px; margin-top: 6px; }
 /* With a page bottom bar, inner confirm buttons stay in place so they never cover it. */
@@ -431,3 +442,8 @@ details.section[open] > summary::before { content: "\25BC  "; }
 .confirm2-btn.armed { color: #000; background: var(--danger); border-color: var(--danger); border-radius: 4px; padding: 0 12px; text-decoration: none; text-shadow: none; }
 .confirm2-cancel { min-height: 44px; }
 .btn-wide { display: block; width: 100%; box-sizing: border-box; text-align: center; margin: 4px 0 6px; }
+
+/* One-time "Add to Home Screen" tip (iPhone Safari only). */
+.hint-box { display: flex; gap: 10px; align-items: center; justify-content: space-between; border: 2px dashed var(--accent); border-radius: 4px; padding: 6px 8px; margin: 0 0 8px; font-size: 0.9em; }
+.hint-box b { color: var(--accent); font-weight: normal; }
+.hint-close { min-height: 40px; white-space: nowrap; }

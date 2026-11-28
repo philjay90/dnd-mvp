@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BottomBar } from "@/components/BottomBar";
+import { KeepAwake } from "@/components/KeepAwake";
 import { EnemyStatus } from "@/components/Foes";
 import { TUTORIAL_ID } from "@/engine/modules/tutorial";
 import { cookies } from "next/headers";
@@ -136,6 +137,7 @@ export default async function AdventurePage({
         ) : undefined
       }
     >
+      {!finished && <KeepAwake />}
       {(!finished || scene.ending) &&
         scene.text.split("\n\n").map((para, k) =>
           para.startsWith("TIP: ") ? (
@@ -178,7 +180,10 @@ export default async function AdventurePage({
                   : "Everyone has chosen."}{" "}
                 Your choice is saved, so you can close the game and come back.
               </p>
-              <p><Link className="link" href="?change=1">{fighting ? "Change my plan" : "Change my choice"}</Link></p>
+              <p className="row">
+                <Link className="link" href="?change=1">{fighting ? "Change my plan" : "Change my choice"}</Link>
+                <Link className="link" href={`/adventures/${id}`}>Check again</Link>
+              </p>
             </div>
           ) : (
             <>
