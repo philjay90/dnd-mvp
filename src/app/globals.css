@@ -1,13 +1,17 @@
 :root {
-  --bg: #050505;
-  --screen: #0b0f0b;
-  --text: #e8e2c8;
-  --dim: #9a937a;
-  --accent: #f2c14e;
-  --danger: #e2574c;
+  /* Original handheld console colours: light grey case, dark grey trim and screen surround, maroon buttons. */
+  --bg: #c4c1ba;          /* light grey case (page background) */
+  --screen: #36363b;      /* dark grey text box */
+  --text: #e6e4de;
+  --dim: #a8a6a0;
+  --accent: #e88ab2;      /* maroon, lightened so it reads as text on dark grey */
+  --accent-fill: #9b2257; /* maroon for filled buttons */
+  --on-accent: #f3efe8;
+  --menu: #f2c14e;        /* the MENU button stays yellow so it stands out */
+  --danger: #ff6b5e;
   --ok: #7fd77f;
-  --bar: #2b2a5a;
-  --line: #3a3a3a;
+  --bar: #26262b;
+  --line: #5c5c63;
 }
 
 * { box-sizing: border-box; }
@@ -34,7 +38,7 @@ body {
   background: var(--screen);
   border-radius: 14px;
   overflow: clip;
-  box-shadow: 0 0 0 3px #1a1a1a, 0 0 40px rgba(242, 193, 78, 0.08), inset 0 0 80px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 0 0 6px #2c2c31, 0 0 0 8px #8f8c86, 0 0 40px rgba(232, 138, 178, 0.08), inset 0 0 80px rgba(0, 0, 0, 0.9);
   text-shadow: 0 0 2px rgba(232, 226, 200, 0.55), 0 0 8px rgba(232, 226, 200, 0.15);
   display: flex;
   flex-direction: column;
@@ -85,8 +89,8 @@ body {
   padding: 4px 12px;
   text-transform: uppercase;
   letter-spacing: 1px;
-  border-top: 2px solid #4c4a8a;
-  border-bottom: 2px solid #14133a;
+  border-top: 2px solid #4a4a50;
+  border-bottom: 2px solid #18181b;
 }
 .t-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .t-status { white-space: nowrap; }
@@ -95,10 +99,10 @@ body {
 .gmenu { position: relative; }
 .gmenu summary {
   list-style: none; cursor: pointer; padding: 2px 8px; margin-right: -6px;
-  border: 2px solid var(--accent); border-radius: 3px; color: var(--accent);
+  border: 2px solid var(--menu); border-radius: 3px; color: #222; background: var(--menu); text-shadow: none; font-weight: bold;
 }
 .gmenu summary::-webkit-details-marker { display: none; }
-.gmenu[open] summary { background: var(--accent); color: var(--bar); text-shadow: none; }
+.gmenu[open] summary { background: #fff2c4; color: #222; text-shadow: none; }
 .gmenu-box {
   position: absolute; right: -6px; top: calc(100% + 6px); z-index: 20;
   min-width: 236px; padding: 6px;
@@ -152,11 +156,11 @@ body {
 .choices li a:hover, .choices li button:hover,
 .choices li a:focus-visible, .choices li button:focus-visible {
   border-color: var(--accent);
-  background: rgba(242, 193, 78, 0.08);
+  background: rgba(232, 138, 178, 0.08);
   outline: none;
 }
 .choices .sub { display: block; color: var(--dim); font-size: 0.85em; }
-.choices li button[aria-pressed="true"] { border-color: var(--accent); background: rgba(242, 193, 78, 0.14); }
+.choices li button[aria-pressed="true"] { border-color: var(--accent); background: rgba(232, 138, 178, 0.14); }
 
 /* --- Forms ---------------------------------------------------------------- */
 label { display: block; margin: 6px 0 3px; color: var(--dim); }
@@ -164,7 +168,7 @@ input[type="text"], input[type="email"], input[type="password"], textarea {
   width: 100%;
   font: inherit;
   color: var(--text);
-  background: #000;
+  background: #1e1e22;
   border: 2px solid var(--line);
   border-radius: 4px;
   padding: 6px 8px;
@@ -174,8 +178,8 @@ input:focus { border-color: var(--accent); outline: none; }
 .btn {
   display: inline-block;
   font: inherit;
-  color: #000;
-  background: var(--accent);
+  color: var(--on-accent);
+  background: var(--accent-fill);
   border: 0;
   border-radius: 4px;
   padding: 8px 14px;
@@ -246,13 +250,13 @@ button:disabled { cursor: progress; }
 .check-row input { position: absolute; opacity: 0; pointer-events: none; }
 .check-row .box { color: var(--accent); min-width: 2.2em; }
 .check-row .sub { display: block; color: var(--dim); font-size: 0.85em; }
-.check-row.on { border-color: var(--accent); background: rgba(242, 193, 78, 0.14); }
+.check-row.on { border-color: var(--accent); background: rgba(232, 138, 178, 0.14); }
 .check-row.blocked { opacity: 0.45; cursor: not-allowed; }
 .check-row:has(input:focus-visible) { outline: 2px solid var(--accent); }
 .sticky-confirm { position: sticky; bottom: 6px; margin-top: 6px; z-index: 4; }
 .sticky-confirm > button {
   width: 100%; min-height: 44px; font: inherit; cursor: pointer;
-  color: var(--bg, #000); background: var(--accent); border: 2px solid var(--accent); border-radius: 4px;
+  color: var(--on-accent); background: var(--accent-fill); border: 2px solid var(--accent-fill); border-radius: 4px;
 }
 .sticky-confirm > button:disabled { cursor: default; color: var(--dim); background: var(--bg); border-color: var(--line); }
 .check-row.only-fighter { border-color: var(--fighter); }
@@ -275,7 +279,7 @@ details.section[open] > summary::before { content: "\25BC  "; }
 .pstatus { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; margin: 4px 0 8px; font-size: 0.9em; }
 .pcell { display: flex; flex-direction: column; min-width: 0; }
 .pcell > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hpbar { display: block; height: 5px; background: #222; border: 1px solid var(--line); margin: 1px 0; }
+.hpbar { display: block; height: 5px; background: #1e1e22; border: 1px solid var(--line); margin: 1px 0; }
 .hpbar > span { display: block; height: 100%; background: var(--ok); }
 .hpbar > span.mid { background: var(--accent); }
 .hpbar > span.low { background: var(--danger); }
@@ -293,7 +297,7 @@ details.section[open] > summary::before { content: "\25BC  "; }
   border: 2px solid var(--line); border-radius: 3px;
 }
 .gmenu-box .gmenu-music button::before { content: none !important; }
-.gmenu-box .gmenu-music button.on { border-color: var(--accent); background: var(--accent); color: var(--bar); text-shadow: none; }
+.gmenu-box .gmenu-music button.on { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); text-shadow: none; }
 
 /* --- Pop-ups over the art: story text, dice, party status --------------- */
 .art-modal {
@@ -303,7 +307,7 @@ details.section[open] > summary::before { content: "\25BC  "; }
 }
 .art-modal-box {
   flex: 1; display: flex; flex-direction: column; min-height: 0;
-  background: rgba(8, 10, 8, 0.94); border: 3px double var(--text); border-radius: 4px;
+  background: rgba(40, 40, 44, 0.96); border: 3px double var(--text); border-radius: 4px;
   box-shadow: 0 4px 0 rgba(0,0,0,0.7);
 }
 .art-modal-title { color: var(--accent); text-transform: uppercase; padding: 4px 8px; border-bottom: 2px solid var(--line); }
@@ -312,7 +316,7 @@ details.section[open] > summary::before { content: "\25BC  "; }
 .art-modal-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 6px; border-top: 2px solid var(--line); }
 .art-modal-foot .more { color: var(--dim); font-size: 0.85em; }
 .art-modal-foot button, .art-modal-foot a.btnlike {
-  font: inherit; cursor: pointer; color: var(--bar); background: var(--accent); text-shadow: none;
+  font: inherit; cursor: pointer; color: var(--on-accent); background: var(--accent-fill); text-shadow: none;
   border: 0; border-radius: 3px; padding: 4px 12px; min-height: 36px; text-decoration: none; display: inline-flex; align-items: center;
 }
 .fightlog { list-style: none; padding: 0; margin: 0 0 6px; font-size: 0.9em; }
@@ -327,7 +331,7 @@ details.section[open] > summary::before { content: "\25BC  "; }
 .roll-num {
   display: block; min-width: 2.2em; text-align: center; line-height: 1;
   font-size: 3.4em; color: var(--accent); padding: 4px 0;
-  text-shadow: 0 0 6px rgba(242, 193, 78, 0.6);
+  text-shadow: 0 0 6px rgba(232, 138, 178, 0.6);
 }
 .dice-stage.many .roll-num { font-size: 2.4em; }
 .die.rolling .roll-num { color: var(--text); }
@@ -341,7 +345,7 @@ details.section[open] > summary::before { content: "\25BC  "; }
 .estatus .pcell > span:first-child { color: var(--danger); }
 .estatus .pcell.down > span:first-child { color: var(--dim); text-decoration: line-through; }
 .pstatus .slots { font-size: 0.85em; color: var(--wizard); }
-.scroll-hint { position: sticky; bottom: -6px; margin: 0 -8px -6px; padding: 10px 8px 2px; text-align: right; color: var(--accent); font-size: 0.85em; pointer-events: none; background: linear-gradient(rgba(8,10,8,0), rgba(8,10,8,0.97) 55%); }
+.scroll-hint { position: sticky; bottom: -6px; margin: 0 -8px -6px; padding: 10px 8px 2px; text-align: right; color: var(--accent); font-size: 0.85em; pointer-events: none; background: linear-gradient(rgba(54,54,59,0), rgba(54,54,59,0.97) 55%); }
 
 /* --- Portraits and the look picker --------------------------------------- */
 .portrait { display: inline-flex; align-items: center; justify-content: center; flex: none; vertical-align: middle;
@@ -361,7 +365,7 @@ details.section[open] > summary::before { content: "\25BC  "; }
   border: 2px solid var(--line); border-radius: 4px; cursor: pointer; }
 .chip input { position: absolute; opacity: 0; pointer-events: none; }
 .chip .box { color: var(--accent); }
-.chip.on { border-color: var(--accent); background: rgba(242, 193, 78, 0.14); }
+.chip.on { border-color: var(--accent); background: rgba(232, 138, 178, 0.14); }
 .chip:has(input:focus-visible) { outline: 2px solid var(--accent); }
 
 /* A square portrait shown whole in the 4:3 art window. */
@@ -371,7 +375,7 @@ details.section[open] > summary::before { content: "\25BC  "; }
 .art-fill .big-initial { font-size: 5em; line-height: 1; }
 
 /* Tutorial hints inside scene text. */
-.tip { border-left: 3px solid var(--cleric); padding-left: 8px; color: #d8d0a8; font-size: 0.9em; }
+.tip { border-left: 3px solid var(--cleric); padding-left: 8px; color: var(--text); font-size: 0.9em; }
 .tip-label { color: var(--cleric); font-weight: bold; }
 
 /* Builder details box: a picture beside the text. */
@@ -394,7 +398,7 @@ details.section[open] > summary::before { content: "\25BC  "; }
 .panel-modal .art-modal { position: static; inset: auto; z-index: auto; background: none; padding: 0; flex: 1; display: flex; }
 .panel-modal .art-modal-box { flex: 1; }
 .panel-modal .art-modal-body { overflow: visible; }
-.panel-modal .art-modal-foot { position: sticky; bottom: 0; background: rgba(8, 10, 8, 0.97); padding: 8px 6px; }
+.panel-modal .art-modal-foot { position: sticky; bottom: 0; background: rgba(40, 40, 44, 0.98); padding: 8px 6px; }
 .panel-modal .art-modal-foot button, .panel-modal .art-modal-foot a.btnlike { min-height: 48px; padding: 6px 20px; font-size: 1.05em; }
 .panel-modal .dice-stage { min-height: 9em; }
 
@@ -405,7 +409,7 @@ details.section[open] > summary::before { content: "\25BC  "; }
 .foe-hp { text-align: right; color: var(--dim); white-space: nowrap; }
 .foe.down .foe-name { color: var(--dim); text-decoration: line-through; }
 .foe.target { background: rgba(255, 122, 92, 0.12); outline: 1px solid var(--danger); }
-.foe-pin { position: sticky; top: 0; z-index: 5; background: rgba(8, 10, 8, 0.97); margin: 0 -8px; padding: 4px 8px 2px; font-size: 0.9em; }
+.foe-pin { position: sticky; top: 0; z-index: 5; background: rgba(40, 40, 44, 0.98); margin: 0 -8px; padding: 4px 8px 2px; font-size: 0.9em; }
 .foe-pin-label { display: block; color: var(--accent); font-size: 0.75em; text-transform: uppercase; }
 
 /* --- Main buttons and Back always sit at the bottom of the screen -------- */

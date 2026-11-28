@@ -64,6 +64,7 @@ export default async function Home() {
       )}
 
       <h2 id="parties">Your parties</h2>
+      <Link className="btn btn-wide" href="/parties/new">+ New party</Link>
       {parties && parties.length > 0 ? (
         <Choices>
           {parties.map((p) => (
@@ -74,8 +75,7 @@ export default async function Home() {
         </Choices>
       ) : (
         <p className="dim">
-          Not in a party yet. <Link className="link" href="/parties/new">Start one</Link> or{" "}
-          <Link className="link" href="/join">join with a code</Link>.
+          Not in a party yet. Start one, or <Link className="link" href="/join">join with a friend&apos;s code</Link>.
         </p>
       )}
 

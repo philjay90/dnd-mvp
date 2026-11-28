@@ -86,7 +86,6 @@ function GlobalMenu({ items }: { items: { href: string; label: string }[] }) {
         <Link href="/">The bar</Link>
         <Link href="/#characters">My characters</Link>
         <Link href="/#parties">My parties</Link>
-        <Link href="/parties/new">New party</Link>
         <Link href="/join">Join a party</Link>
         <MusicVolume />
         <form action={signOut}>
