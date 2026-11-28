@@ -24,7 +24,7 @@ export const TUTORIAL: AdventureModule = {
       art: "/art/bar.png",
       lighting: "half-sunk submarine bar far out at sea, dusk, paper lanterns",
       text:
-        "You wake in a hammock on the deck of the Low Tide, a half-sunk old submarine turned floating bar, moored a mile out in the bay. Solar panels hum on its back. The lights of Lam Rua twinkle on the far shore, and the last ferry is a dot on the water. Auntie Bao, the owner, wipes down the counter. \"Want to get ashore? You'll need a boat. Nobody here gives anything away for free.\"\n\nTIP: Tick a choice, then press the button below to confirm. Choices with a dice number need a roll: your skills are added to it. With friends, the party votes and the majority wins.",
+        "You wake in a hammock on the deck of the Low Tide, a half-sunk old submarine turned floating bar, moored a mile out in the bay. Solar-panel rafts bob on ropes beside it. The lights of Lam Rua twinkle on the far shore, and the last ferry is a dot on the water. Auntie Bao, the owner, wipes down the counter. \"Want to get ashore? You'll need a boat. Nobody here gives anything away for free.\"\n\nTIP: Tick a choice, then press the button below to confirm. Choices with a dice number need a roll: your skills are added to it. With friends, the party votes and the majority wins.",
       choices: [
         { id: "ask", label: "Ask Auntie Bao to lend you a boat", tags: ["kind", "bold"],
           check: { kind: "persuasion", dc: 10, who: "best" },
