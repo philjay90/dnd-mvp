@@ -180,21 +180,18 @@ export default async function AdventurePage({
               action={castVote.bind(null, adv.id)}
               choices={optionsFor(scene, adv.state, mySeat!).map(view)}
               fight={fighting}
+              solo={adv.seats.filter((x) => x.id.startsWith("u:")).length === 1}
               myChoice={myVote?.choice_id}
               canOverride={!adv.state.overridesUsed.includes(mySeat!.id)}
               overriding={!!myVote?.use_override}
             />
           )}
-          <p className="dim line">
-            {tutorial ? (
-              "Your choice plays out as soon as you confirm."
-            ) : (
-              <>
-                {fighting ? "The fight plays out" : "Turn ends"} when everyone has chosen, or {timeLeft(adv.deadline)}.{" "}
-                <Link className="link" href={`/parties/${adv.party_id}`}>Party</Link>
-              </>
-            )}
-          </p>
+          {!tutorial && (
+            <p className="dim line">
+              {fighting ? "The fight plays out" : "Turn ends"} when everyone has chosen, or {timeLeft(adv.deadline)}.{" "}
+              <Link className="link" href={`/parties/${adv.party_id}`}>Party</Link>
+            </p>
+          )}
         </>
       )}
     </Screen>

@@ -22,6 +22,7 @@ export function VoteForm({
   canOverride,
   overriding,
   fight = false,
+  solo = false,
 }: {
   action: (form: FormData) => Promise<void>;
   choices: ChoiceView[];
@@ -30,13 +31,15 @@ export function VoteForm({
   overriding: boolean;
   /** In a fight each player picks their own plan (no vote, no override). */
   fight?: boolean;
+  /** Only one human player: the choice plays out at once, so the button just says Continue. */
+  solo?: boolean;
 }) {
   return (
     <Pick
       action={action}
       name="choice"
       initial={myChoice ? [myChoice] : []}
-      confirm={fight ? (myChoice ? "Change my plan" : "Lock in my plan") : myChoice ? "Change my vote" : "Lock in my choice"}
+      confirm={solo ? "Continue" : fight ? (myChoice ? "Change my plan" : "Lock in my plan") : myChoice ? "Change my vote" : "Lock in my choice"}
       empty={fight ? "Tick a plan first" : "Tick a choice first"}
       pendingText={fight ? "Locking in your plan..." : "Locking in your choice..."}
       options={choices.map((c) => ({
