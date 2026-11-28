@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { Pick } from "@/components/Pick";
 import { checkName, type AdventureModule, type AdventureState, type JournalEntry, type Scene, type Seat } from "@/engine/adventure";
@@ -14,19 +13,6 @@ export function tabsFor(scene: Scene, module: AdventureModule, state: AdventureS
   if (!scene.fight && scene.talk) tabs.push({ id: "talk", label: "Talk" });
   if (kitItems(module, state).length) tabs.push({ id: "kit", label: "Kit" });
   return tabs;
-}
-
-export function TabBar({ tabs, current, base }: { tabs: { id: Tab; label: string }[]; current: Tab; base: string }) {
-  if (tabs.length < 2) return null;
-  return (
-    <nav className="tabs" aria-label="What to do">
-      {tabs.map((t) => (
-        <Link key={t.id} href={t.id === "decide" ? base : `${base}?tab=${t.id}`} className={t.id === current ? "tab on" : "tab"} aria-current={t.id === current ? "page" : undefined}>
-          {t.label}
-        </Link>
-      ))}
-    </nav>
-  );
 }
 
 function bonus(seat: Seat, kind: string): number {
