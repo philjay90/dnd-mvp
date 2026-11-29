@@ -18,7 +18,7 @@ import { BACKGROUNDS } from "@/engine/srd/backgrounds";
 import { signed, type Ability, type SkillId } from "@/engine/srd/core";
 import { act, castVote, closeAct, markSeen } from "../actions";
 import type { ActionLog } from "@/engine/explore";
-import { JournalBody, KitPanel, ProbePanel, tabsFor, type Tab } from "./Explore";
+import { actionSteps, JournalBody, KitPanel, ProbePanel, tabsFor, type Tab } from "./Explore";
 import { Tabs } from "./Tabs";
 import { sceneMusic } from "@/engine/music";
 import { VoteForm, type ChoiceView } from "./VoteForm";
@@ -194,6 +194,9 @@ export default async function AdventurePage({
         </p>
       )}
 
+      {finished && mySeat && adv.state.packResult?.[mySeat.id] && (
+        <PackNote {...adv.state.packResult[mySeat.id]} />
+      )}
       {finished ? (
         <BottomBar>
           {tutorial ? (
@@ -211,7 +214,7 @@ export default async function AdventurePage({
             panels={{
               look: <ProbePanel kind="look" module={adv.module} scene={scene} state={adv.state} seats={seats} me={mySeat} action={actIn("look")} />,
               talk: <ProbePanel kind="talk" module={adv.module} scene={scene} state={adv.state} seats={seats} me={mySeat} action={actIn("talk")} />,
-              kit: <KitPanel module={adv.module} state={adv.state} me={mySeat} action={actIn("kit")} />,
+              kit: <KitPanel module={adv.module} state={adv.state} me={mySeat} seats={seats} action={actIn("kit")} />,
               decide: !canVote ? (
             <p className="dim">{mySeat ? "You're knocked out. Your friends decide for now." : "You're watching this adventure."}</p>
           ) : myVote && change !== "1" ? (
@@ -256,6 +259,17 @@ export default async function AdventurePage({
         </>
       )}
     </Screen>
+  );
+}
+
+/** What came home in your pack, and what didn't fit. */
+function PackNote({ kept, lost }: { kept: string[]; lost: string[] }) {
+  if (!kept.length && !lost.length) return null;
+  return (
+    <>
+      {kept.length > 0 && <p className="ok">Into your pack: {kept.join(", ")}.</p>}
+      {lost.length > 0 && <p className="error">Your pack was full, so you left behind: {lost.join(", ")}.</p>}
+    </>
   );
 }
 
@@ -311,38 +325,6 @@ function PartyStatus({ seats, state, portraits }: { seats: Seat[]; state: Advent
       )}
     </>
   );
-}
-
-/** The pop-ups after a Look, Talk or Kit action: the dice, then what you found. */
-function actionSteps(a: ActionLog): ResultStep[] {
-  const steps: ResultStep[] = [];
-  if (a.check) {
-    steps.push({
-      kind: "dice",
-      title: `${checkName(a.check.kind)} check${a.check.advantage ? " (advantage)" : ""}`,
-      dc: a.check.dc,
-      rolls: [{ name: a.name, roll: a.check.roll, bonus: a.check.bonus, total: a.check.total }],
-      success: a.check.success,
-    });
-  }
-  steps.push({
-    kind: "text",
-    title: a.label,
-    body: (
-      <>
-        <p>{a.text}</p>
-        {a.journal && (
-          <p className="ok">
-            {a.journal.kind === "item" ? "Added to the Kit" : "Added to the Journal"}: {a.journal.text}
-          </p>
-        )}
-        {a.hpChanges.length > 0 && (
-          <p className="dim">{a.hpChanges.map((h) => `${h.name} ${h.delta > 0 ? "+" : ""}${h.delta} HP${h.knockedOut ? " (knocked out!)" : ""}`).join(", ")}</p>
-        )}
-      </>
-    ),
-  });
-  return steps;
 }
 
 /** The pop-ups shown after a turn: what people found while waiting, the dice, then what happened. */

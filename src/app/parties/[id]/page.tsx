@@ -234,7 +234,7 @@ export default async function PartyPage({
 
       <BottomBar>
         <div className="bar-row">
-          <Link className="link" href="/">&lt; Back to the bar</Link>
+          <Link className="link" href="/">&lt; Back</Link>
           <ConfirmButton action={leaveParty.bind(null, party.id)} label="Leave party" armedLabel={`Tap again to leave ${party.name}`} pendingText="Leaving..." />
         </div>
       </BottomBar>

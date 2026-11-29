@@ -138,7 +138,13 @@ export function resolveAction(args: {
     if (!item) throw new ActionError("The party doesn't have that.");
     if (!item.use) throw new ActionError(`The ${item.name} isn't something you use on its own.`);
     spend();
-    state.kit = state.kit!.filter((k, n, all) => n !== all.indexOf(id) || k !== id);
+    // Use your own copy if you carry one, else the first.
+    const kit = state.kit!;
+    const owners = state.kitOwners ?? kit.map(() => "");
+    let at = kit.findIndex((k, n) => k === id && owners[n] === seat.id);
+    if (at < 0) at = kit.indexOf(id);
+    state.kit = kit.filter((_, n) => n !== at);
+    state.kitOwners = owners.filter((_, n) => n !== at);
     const hpChanges: ActionLog["hpChanges"] = [];
     let text = `${seat.sheet.name} uses the ${item.name}.`;
     if (item.use.heal) {
@@ -202,6 +208,7 @@ export function resolveAction(args: {
   if (find.item) {
     const item = m.items?.find((i) => i.id === find.item);
     if (item) {
+      state.kitOwners = [...(state.kitOwners ?? (state.kit ?? []).map(() => "")), seat.id];
       state.kit = [...(state.kit ?? []), item.id];
       add({ kind: "item", text: `${item.name}: ${item.text}` });
     }
