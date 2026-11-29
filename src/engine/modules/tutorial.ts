@@ -52,7 +52,7 @@ export const TUTORIAL: AdventureModule = {
             success: { text: "For a moment she looks much older. \"Everybody, back then.\" She pulls a chain from under her collar: a little white tag with the number scratched off. Then it's tucked away again and she's ladling soup. \"Another time.\"", journal: { kind: "lore", text: "Auntie Bao wears a white ID tag on a chain, its number scratched off. She won't say whose it was." } },
             failure: { text: "\"Nosy, aren't you?\" She smiles, and changes the subject to the weather." } },
           { id: "boat", label: "Ask about the Low Tide",
-            success: { text: "She pats the curved white wall. \"She was built to sink ships. Now she feeds people. Better job.\"", journal: { kind: "lore", text: "The Low Tide was a warship once. Auntie Bao turned it into a noodle bar." } } },
+            success: { text: "She pats the curved white wall. \"She was built to sink ships. Now she feeds people. Better job.\" Something thumps on the ceiling. \"And the gulls have taken the stern again.\"", journal: { kind: "lore", text: "The Low Tide was a warship once. Auntie Bao turned it into a noodle bar." } } },
         ],
       },
       look: [

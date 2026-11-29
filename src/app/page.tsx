@@ -5,6 +5,9 @@ import { HomeScreenHint } from "@/components/HomeScreenHint";
 import { supabaseServer } from "@/lib/supabase/server";
 import { SPECIES } from "@/engine/srd/species";
 import { CLASSES } from "@/engine/srd/classes";
+import { whereIs, type Where } from "@/engine/lowtide";
+
+const WHERE_NOTE: Record<Where, string> = { tutorial: " · still at sea", low_tide: " · at the Low Tide", boat: " · on the boats", ashore: "" };
 
 export const dynamic = "force-dynamic";
 
@@ -34,14 +37,14 @@ export default async function Home() {
 
   const [{ data: profile }, { data: chars }, { data: partyRows }] = await Promise.all([
     supabase.from("profiles").select("display_name").eq("id", data.user.id).single(),
-    supabase.from("characters").select("id, name, choices, portrait_url, ashore").eq("owner_id", data.user.id).order("created_at"),
+    supabase.from("characters").select("id, name, choices, portrait_url, ashore, at_low_tide, boat_eta").eq("owner_id", data.user.id).order("created_at"),
     supabase.from("party_members").select("party_id, parties(name, solo)").eq("user_id", data.user.id),
   ]);
   // Hidden one-person parties only hold get-to-shore tutorials.
   const parties = (partyRows ?? []).filter((p) => !(Array.isArray(p.parties) ? p.parties[0] : p.parties as { solo?: boolean } | null)?.solo);
 
   return (
-    <Screen title="The Low Tide" status={profile?.display_name ?? ""}>
+    <Screen title="Groundside" art="/art/bay.png" status={profile?.display_name ?? ""}>
       <HomeScreenHint />
       <p>Welcome back, {profile?.display_name ?? "stranger"}. What will you do?</p>
 
@@ -55,7 +58,7 @@ export default async function Home() {
                 <Portrait url={c.portrait_url} name={c.name} classId={(c.choices as { classId: string }).classId} size={36} />
                 <span>
                   {c.name}
-                  <span className="sub">{describe(c.choices)}{c.ashore ? "" : " · still at sea"}</span>
+                  <span className="sub">{describe(c.choices)}{WHERE_NOTE[whereIs(c)]}</span>
                 </span>
               </Link>
             </li>

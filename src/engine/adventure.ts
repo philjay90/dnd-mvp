@@ -315,6 +315,10 @@ export interface AdventureState {
   journal?: JournalEntry[];
   /** Item ids the party carries. */
   kit?: string[];
+  /** Who owns each kit item (same order as kit): it goes home in their pack. "" = nobody. */
+  kitOwners?: string[];
+  /** Set when the adventure ends: what each player took home in their pack, and what didn't fit. */
+  packResult?: Record<string, { kept: string[]; lost: string[] }>;
   /** Check kinds the party's next roll of has advantage. */
   edges?: string[];
   /** Look/Talk keys ("scene/look:id") and the seats that tried and failed them. */

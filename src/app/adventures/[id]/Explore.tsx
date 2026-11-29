@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { Pick } from "@/components/Pick";
 import { checkName, type AdventureModule, type AdventureState, type JournalEntry, type Scene, type Seat } from "@/engine/adventure";
-import { actionsLeft, difficulty, kitItems, probesFor, type ProbeView } from "@/engine/explore";
+import { actionsLeft, difficulty, kitItems, probesFor, type ActionLog, type ProbeView } from "@/engine/explore";
+import type { ResultStep } from "@/components/Overlay";
 import { signed, type Ability, type SkillId } from "@/engine/srd/core";
 
-export type Tab = "decide" | "look" | "talk" | "kit";
+export type Tab = "decide" | "look" | "talk" | "kit" | "stash" | "notes";
 
 /** Which tabs a scene has. Decide is always there; the others only when they have something in them. */
 export function tabsFor(scene: Scene, module: AdventureModule, state: AdventureState): { id: Tab; label: string }[] {
@@ -29,6 +30,7 @@ export function ProbePanel({
   seats,
   me,
   action,
+  aboard = false,
 }: {
   kind: "look" | "talk";
   module: AdventureModule;
@@ -37,6 +39,8 @@ export function ProbePanel({
   seats: Seat[];
   me?: Seat;
   action: (form: FormData) => Promise<void>;
+  /** At the Low Tide between adventures: no action limit, and no party. */
+  aboard?: boolean;
 }) {
   if (!me) return <p className="dim">You're watching this adventure.</p>;
   const all = probesFor(scene, state, seats, me).filter((p) => p.kind === kind);
@@ -52,7 +56,9 @@ export function ProbePanel({
     ) : (
       <p className="line">Have a closer look around.</p>
     );
-  const note = (
+  const note = aboard ? (
+    <p className="dim line">Take your time. Anything that doesn&apos;t work out, you can try again next time you&apos;re back.</p>
+  ) : (
     <p className="dim line">
       {left > 0 ? `You have ${left} action${left === 1 ? "" : "s"} left in this scene.` : "You've used your actions for this scene."} These don't use up a turn, and
       everyone sees what you find in the Journal.
@@ -118,14 +124,23 @@ export function KitPanel({
   module,
   state,
   me,
+  seats = [],
   action,
 }: {
   module: AdventureModule;
   state: AdventureState;
   me?: Seat;
+  seats?: Seat[];
   action: (form: FormData) => Promise<void>;
 }) {
   const items = kitItems(module, state);
+  const names = new Map(seats.map((s) => [s.id, s.sheet.name]));
+  // Each carried thing and whose pack it goes home in.
+  const owners = (state.kit ?? []).flatMap((id, n) => (module.items?.some((i) => i.id === id) ? [state.kitOwners?.[n]] : []));
+  const ownerOf = (k: number) => {
+    const id = owners[k];
+    return id ? (id === me?.id ? "yours" : names.get(id)) : undefined;
+  };
   const usable = items.filter((i) => i.use);
   const left = me ? actionsLeft(state, me.id, module) : 0;
   const awake = !!me && (state.hp[me.id] ?? 0) > 0;
@@ -135,7 +150,7 @@ export function KitPanel({
       <ul className="done-list">
         {items.map((i, k) => (
           <li key={k}>
-            <b>{i.name}</b>: <span className="dim">{i.text}</span>
+            <b>{i.name}</b>{ownerOf(k) ? <span className="dim"> ({ownerOf(k)})</span> : null}: <span className="dim">{i.text}</span>
           </li>
         ))}
       </ul>
@@ -185,3 +200,36 @@ export function JournalBody({ journal }: { journal: JournalEntry[] }) {
     </>
   );
 }
+
+/** The pop-ups after a Look, Talk or Kit action: the dice, then what you found. */
+export function actionSteps(a: ActionLog, where: "adventure" | "low_tide" = "adventure"): ResultStep[] {
+  const steps: ResultStep[] = [];
+  if (a.check) {
+    steps.push({
+      kind: "dice",
+      title: `${checkName(a.check.kind)} check${a.check.advantage ? " (advantage)" : ""}`,
+      dc: a.check.dc,
+      rolls: [{ name: a.name, roll: a.check.roll, bonus: a.check.bonus, total: a.check.total }],
+      success: a.check.success,
+    });
+  }
+  steps.push({
+    kind: "text",
+    title: a.label,
+    body: (
+      <>
+        <p>{a.text}</p>
+        {a.journal && (
+          <p className="ok">
+            {a.journal.kind === "item" ? "Added to the Kit" : where === "low_tide" ? "Noted" : "Added to the Journal"}: {a.journal.text}
+          </p>
+        )}
+        {a.hpChanges.length > 0 && (
+          <p className="dim">{a.hpChanges.map((h) => `${h.name} ${h.delta > 0 ? "+" : ""}${h.delta} HP${h.knockedOut ? " (knocked out!)" : ""}`).join(", ")}</p>
+        )}
+      </>
+    ),
+  });
+  return steps;
+}
+

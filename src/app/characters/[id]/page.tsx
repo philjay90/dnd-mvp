@@ -11,6 +11,10 @@ import { deleteCharacter, goAshore, repaintPortrait } from "../actions";
 import { activeTutorial } from "@/lib/tutorial";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { BottomBar } from "@/components/BottomBar";
+import { inAdventure, loadHome } from "@/lib/lowtide";
+import { BEACON, BOAT_HOURS, PACK_SIZE } from "@/engine/lowtide";
+import { catchBoats, pressBeacon } from "../lowtide-actions";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 // Painting a portrait runs in the background after the page responds.
@@ -32,9 +36,15 @@ export default async function CharacterPage({
     .eq("id", id)
     .maybeSingle();
   if (!data) notFound();
+  const mine = data.owner_id === user.id;
+  // Where the character is, their pack, and the beacon (owner only).
+  const home = mine ? await loadHome(id, user.id) : null;
+  if (home?.arrived) redirect(`/characters/${id}/low-tide`);
+  const ch = home?.ch;
+  const busy = ch && ch.where !== "tutorial" ? await inAdventure(id) : false;
+  const beacon = !!ch?.lowTide.flags.includes(BEACON);
   const choices = data.choices as CharacterChoices;
   const sheet = buildCharacter(choices);
-  const mine = data.owner_id === user.id;
   const painting =
     data.portrait_status === "painting" && Date.now() - new Date(data.portrait_updated_at ?? 0).getTime() < 5 * 60 * 1000;
   const firstTry = !data.portrait_url && !data.last_repaint_at;
@@ -64,6 +74,42 @@ export default async function CharacterPage({
       {mine && !data.ashore && (
         <p>{sheet.name} is still out at the Low Tide, a mile offshore. Reach the shore to join a party.</p>
       )}
+      {ch && ch.where !== "tutorial" && (
+        <>
+          <p>
+            {ch.where === "low_tide"
+              ? `${sheet.name} is aboard the Low Tide.`
+              : ch.where === "boat"
+                ? `${sheet.name} is on the fishing boats back to the Low Tide, arriving in ${hoursUntil(new Date(ch.boat_eta!))}.`
+                : busy
+                  ? `${sheet.name} is ashore, out on an adventure.`
+                  : `${sheet.name} is ashore.`}
+          </p>
+          <details className="section">
+            <summary>
+              Pack ({ch.pack.length}/{PACK_SIZE}){beacon ? " and beacon tag" : ""}
+            </summary>
+            {beacon && (
+              <p>
+                <b>Beacon tag</b>: <span className="dim">a little white tag with its number scratched off. Press it ashore, between adventures, and the Low Tide&apos;s drone flies you back.</span>
+              </p>
+            )}
+            {busy && ch.pack.length === 0 ? (
+              <p className="dim">Your pack is with you on the adventure (see the Kit tab there).</p>
+            ) : ch.pack.length ? (
+              <ul className="done-list">
+                {ch.pack.map((it, k) => (
+                  <li key={k}>
+                    <b>{it.name}</b>: <span className="dim">{it.text}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="dim">Empty. Things you find and don&apos;t use on an adventure come home in here.</p>
+            )}
+          </details>
+        </>
+      )}
       <SheetView sheet={sheet} scars={data.scars} />
       {mine && (
         <details className="section">
@@ -92,8 +138,23 @@ export default async function CharacterPage({
             <button className="btn" type="submit">{(await activeTutorial(data.id)) ? "Continue to shore" : "Head for shore"}</button>
           </form>
         )}
+        {ch?.where === "low_tide" && (
+          <Link className="btn" href={`/characters/${id}/low-tide`}>Go to the Low Tide</Link>
+        )}
+        {ch && (ch.where === "ashore" || ch.where === "boat") && !busy && beacon && (
+          <ConfirmButton action={pressBeacon.bind(null, id)} label="Press the beacon tag" armedLabel="Tap again to call the drone" pendingText="Calling..." wide />
+        )}
+        {ch?.where === "ashore" && !busy && (
+          <ConfirmButton
+            action={catchBoats.bind(null, id)}
+            label={`Catch the fishing boats to the Low Tide (${BOAT_HOURS} hours)`}
+            armedLabel={`Tap again to sail. Back aboard in ${BOAT_HOURS} hours`}
+            pendingText="Boarding..."
+            wide
+          />
+        )}
         <div className="bar-row">
-          <Link className="link" href="/">&lt; Back to the bar</Link>
+          <Link className="link" href="/">&lt; Back</Link>
           {mine && (
             <ConfirmButton
               action={deleteCharacter.bind(null, data.id)}

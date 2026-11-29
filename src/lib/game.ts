@@ -5,6 +5,7 @@ import { newState, resolveTurn, type AdventureModule, type AdventureState, type 
 import { supabaseAdmin } from "./supabase/admin";
 import { TUTORIAL_ID } from "@/engine/modules/tutorial";
 import { ActionError, resolveAction, type ActionKind } from "@/engine/explore";
+import { cleanItems, fillPack, kitToPacks, packIntoAdventure } from "@/engine/lowtide";
 
 export const TURN_HOURS = 48;
 
@@ -78,13 +79,25 @@ export async function startAdventure(args: {
       return c ? [{ id: `c:${c.id}`, choices: c.choices, personality: c.personality }] : [];
     }),
   ];
-  const state = newState(args.module, toSeats(seats));
+  // Everyone's pack comes along and fills the Kit. Anyone still at the Low
+  // Tide (or on the boats back) is taken ashore: adventures start on land.
+  const charIds = seats.flatMap((s) => (s.characterId ? [s.characterId] : []));
+  const { data: packRows } = charIds.length
+    ? await admin.from("characters").select("id, pack").in("id", charIds)
+    : { data: [] as { id: string; pack: unknown }[] };
+  const packs = seats.flatMap((s) => {
+    const row = packRows?.find((r) => r.id === s.characterId);
+    return row ? [{ seatId: s.id, items: cleanItems(row.pack) }] : [];
+  });
+  const packed = packIntoAdventure(args.module, newState(args.module, toSeats(seats)), packs);
+  const module = packed.module;
+  const state = packed.state;
   const { data, error } = await admin
     .from("adventures")
     .insert({
       party_id: args.partyId,
       module_id: args.module.id,
-      module: args.module,
+      module,
       seats,
       state,
       turn: 1,
@@ -95,6 +108,9 @@ export async function startAdventure(args: {
   if (error) {
     if (error.code === "23505") throw new SetupError("This party already has an adventure running.");
     throw new Error(error.message);
+  }
+  if (charIds.length) {
+    await admin.from("characters").update({ pack: [], at_low_tide: false, boat_eta: null }).in("id", charIds);
   }
   return data.id;
 }
@@ -137,6 +153,24 @@ async function tryResolve(adventureId: string): Promise<boolean | "retry"> {
     seed: `${adv.id}:${adv.turn}`,
   });
 
+  // The adventure is over: work out what each player takes home in their pack.
+  const packWrites: { id: string; pack: ReturnType<typeof cleanItems> }[] = [];
+  if (state.finished) {
+    const home = kitToPacks(adv.module, state);
+    const ids = adv.seats.flatMap((s) => (s.characterId ? [s.characterId] : []));
+    const { data: rows } = ids.length
+      ? await admin.from("characters").select("id, pack").in("id", ids)
+      : { data: [] as { id: string; pack: unknown }[] };
+    state.packResult = {};
+    for (const seat of adv.seats) {
+      const row = rows?.find((r) => r.id === seat.characterId);
+      if (!row) continue;
+      const { pack, lost } = fillPack(cleanItems(row.pack), home[seat.id] ?? []);
+      state.packResult[seat.id] = { kept: (home[seat.id] ?? []).filter((i) => !lost.includes(i)).map((i) => i.name), lost: lost.map((i) => i.name) };
+      packWrites.push({ id: row.id, pack });
+    }
+  }
+
   // Advance only if nobody else already did, and nothing else changed the
   // state since we read it (turn number and rev act as the lock).
   const { data: updated } = await admin
@@ -159,6 +193,7 @@ async function tryResolve(adventureId: string): Promise<boolean | "retry"> {
     return now?.turn === adv.turn ? "retry" : false;
   }
   await admin.from("adventure_turns").insert({ adventure_id: adv.id, turn: log.turn, log });
+  for (const w of packWrites) await admin.from("characters").update({ pack: w.pack }).eq("id", w.id);
 
   // The tutorial is over: every ending puts the character ashore, with no scars.
   if (state.finished && adv.module_id === TUTORIAL_ID) {

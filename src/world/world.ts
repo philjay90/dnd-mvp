@@ -62,8 +62,8 @@ Hooks: (yours to write)
 ## Places
 
 ### The Low Tide
-Known: The sleek white hull of an old submarine, half sunk and turned into a floating bar, moored a mile out in a bay, far from the chaos ashore. Inside is a tiny four-stool noodle counter. It's the party's home base.
-Secret: (yours to write)
+Known: The sleek white hull of an old submarine, half sunk and turned into a floating bar, moored a mile out in a bay, far from the chaos ashore. Inside is a tiny four-stool noodle counter. Getting back out there from shore means waiting for the fishing boats.
+Secret: The Low Tide was a warship, and its crew-rescue drone still sits folded in the old stern bay under the gulls' nests: press a crew tag anywhere on the island and it flies out and carries you home. Auntie Bao switched it off because anything that can find you can be used to take you, and keeps the tags in a tea tin under the counter. She gives one, number scratched off, only to someone who earns her trust. (Players find this aboard, between adventures. Adventures never reveal it.)
 Hooks: (yours to write)
 
 ### Lam Rua
